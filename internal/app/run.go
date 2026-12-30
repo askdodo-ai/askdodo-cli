@@ -14,7 +14,7 @@ import (
 	"github.com/askdodo-ai/askdodo-cli/internal/output"
 )
 
-// Version is supplied by the thin executable entry point.
+// Version can be supplied at build time without adding runtime configuration.
 var Version = "0.1.0"
 
 type commandError struct {
@@ -25,7 +25,11 @@ type commandError struct {
 func (e *commandError) Error() string { return e.message }
 
 func failure(stderr io.Writer, code int, message, hint string) int {
-	_ = json.NewEncoder(stderr).Encode(map[string]any{"code": code, "message": message, "hint": hint})
+	_ = json.NewEncoder(stderr).Encode(map[string]any{
+		"code":    code,
+		"message": message,
+		"hint":    hint,
+	})
 	return code
 }
 
@@ -38,77 +42,88 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return failure(stderr, 2, err.Error(), "Run askdodo --help or the relevant subcommand with --help.")
 	}
 	resultCode := 0
-	root := commands.New(Version, stdout, stderr, func(ctx context.Context, inv commands.Invocation) error {
-		rows, metadata, err := catalog.Load(ctx, inv.Options.Type, inv.CatalogFile, inv.CatalogSource, inv.CatalogFetchedAt)
-		if err != nil {
-			code := 5
-			hint := "Retry the public catalog or explicitly select a timestamped --catalog-file."
-			var inputErr *catalog.InputError
-			if errors.As(err, &inputErr) {
-				code = 2
-				hint = "Keep the snapshot's original source and timestamp."
-			}
-			return &commandError{code, err.Error(), hint}
-		}
-		payload, code, err := catalog.Evaluate(inv.Options, rows)
-		if err != nil {
-			if code == 0 {
-				code = 5
-			}
-			return &commandError{code, err.Error(), "Check the exact model ID, parameters, and catalog structure."}
-		}
-		payload["schema_version"] = 1
-		payload["submitted"] = false
-		for key, value := range metadata {
-			payload[key] = value
-		}
-		results, ok := payload["results"].([]map[string]any)
-		if !ok {
-			return &commandError{5, "Catalog results could not be processed", "Check the catalog structure."}
-		}
-		completelyMissing := len(results) == 0
-		if len(results) > 0 {
-			completelyMissing = true
-			for _, row := range results {
-				if row["status"] != "missing" && row["status"] != "ambiguous" {
-					completelyMissing = false
-					break
-				}
-			}
-		}
-		if completelyMissing {
-			if code == 0 {
-				code = 3
-			}
-			return &commandError{code, "No catalog results match this query", "Check the exact model ID, type, and filters."}
-		}
-		if inv.JSON {
-			encoded, err := json.Marshal(normalizeNumbers(payload))
-			if err != nil {
-				return &commandError{5, "Catalog output is not valid JSON", "Check the catalog structure."}
-			}
-			if _, err = fmt.Fprintln(stdout, string(encoded)); err != nil {
-				return &commandError{5, "Cannot write command output", err.Error()}
-			}
-		} else {
-			if _, err := fmt.Fprintln(stdout, output.Render(payload)); err != nil {
-				return &commandError{5, "Cannot write command output", err.Error()}
-			}
-		}
-		resultCode = code
-		return nil
-	})
+	handler := func(ctx context.Context, inv commands.Invocation) error {
+		var err error
+		resultCode, err = execute(ctx, inv, stdout)
+		return err
+	}
+	root := commands.New(Version, stdout, stderr, handler)
 	if err := root.Run(ctx, args); err != nil {
-		if errors.Is(err, commands.ErrDisplayed) {
-			return 0
-		}
-		var commandErr *commandError
-		if errors.As(err, &commandErr) {
-			return failure(stderr, commandErr.code, commandErr.message, commandErr.hint)
-		}
-		return failure(stderr, 2, err.Error(), "Run askdodo --help or the relevant subcommand with --help.")
+		return handleError(stderr, err)
 	}
 	return resultCode
+}
+
+func handleError(stderr io.Writer, err error) int {
+	if errors.Is(err, commands.ErrDisplayed) {
+		return 0
+	}
+	var commandErr *commandError
+	if errors.As(err, &commandErr) {
+		return failure(stderr, commandErr.code, commandErr.message, commandErr.hint)
+	}
+	return failure(stderr, 2, err.Error(), "Run askdodo --help or the relevant subcommand with --help.")
+}
+
+func execute(ctx context.Context, inv commands.Invocation, stdout io.Writer) (int, error) {
+	rows, metadata, err := catalog.Load(ctx, inv.Options.Type, inv.CatalogFile, inv.CatalogSource, inv.CatalogFetchedAt)
+	if err != nil {
+		var inputErr *catalog.InputError
+		if errors.As(err, &inputErr) {
+			return 2, &commandError{2, err.Error(), "Keep the snapshot's original source and timestamp."}
+		}
+		return 5, &commandError{5, err.Error(), "Retry the public catalog or explicitly select a timestamped --catalog-file."}
+	}
+	payload, code, err := catalog.Evaluate(inv.Options, rows)
+	if err != nil {
+		if code == 0 {
+			code = 5
+		}
+		return code, &commandError{code, err.Error(), "Check the exact model ID, parameters, and catalog structure."}
+	}
+	payload["schema_version"] = 1
+	payload["submitted"] = false
+	for key, value := range metadata {
+		payload[key] = value
+	}
+	results, ok := payload["results"].([]map[string]any)
+	if !ok {
+		return 5, &commandError{5, "Catalog results could not be processed", "Check the catalog structure."}
+	}
+	if noResults(results) {
+		if code == 0 {
+			code = 3
+		}
+		return code, &commandError{code, "No catalog results match this query", "Check the exact model ID, type, and filters."}
+	}
+	if err := writeResult(stdout, payload, inv.JSON); err != nil {
+		return 5, &commandError{5, "Cannot write command output", err.Error()}
+	}
+	return code, nil
+}
+
+func noResults(results []map[string]any) bool {
+	for _, row := range results {
+		if row["status"] != "missing" && row["status"] != "ambiguous" {
+			return false
+		}
+	}
+	return true
+}
+
+func writeResult(stdout io.Writer, payload map[string]any, jsonOutput bool) error {
+	var rendered string
+	if jsonOutput {
+		encoded, err := json.Marshal(normalizeNumbers(payload))
+		if err != nil {
+			return fmt.Errorf("catalog output is not valid JSON: %w", err)
+		}
+		rendered = string(encoded)
+	} else {
+		rendered = output.Render(payload)
+	}
+	_, err := fmt.Fprintln(stdout, rendered)
+	return err
 }
 
 // JSON decimals in original catalog detail rows match Python Decimal serialization:
