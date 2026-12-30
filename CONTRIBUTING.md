@@ -44,10 +44,10 @@ With GoReleaser v2 installed, validate and package locally.
 
 ```sh
 goreleaser check
-GOTOOLCHAIN=go1.26.7 ASKDODO_DIST="$(mktemp -d)" \
-  goreleaser release --snapshot --skip=publish --clean
+GOTOOLCHAIN=go1.26.7 goreleaser release --snapshot --skip=publish
 ```
 
+Generated archives are written to `dist/`. Use a clean local checkout when packaging.
 A successful cross-build does not verify execution on another operating system.
 Keep the license notices in every redistributed archive. The notices do not
 assign an open-source license to the entire AskDodo CLI project.

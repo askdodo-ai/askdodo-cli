@@ -1,8 +1,6 @@
 version: 2
 project_name: askdodo
 
-dist: '{{ if index .Env "ASKDODO_DIST" }}{{ .Env.ASKDODO_DIST }}{{ else }}dist{{ end }}'
-
 builds:
   - id: askdodo
     main: ./cmd/askdodo
