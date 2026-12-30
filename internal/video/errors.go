@@ -14,14 +14,21 @@ import (
 // Error messages, response bodies, URLs and underlying transport errors are never
 // retained because they can include credentials or other untrusted content.
 type Error struct {
-	Kind              string
-	Code              string
-	Param             string
-	HTTPStatus        int
-	RetryAfterSeconds int
+	Kind                string
+	Code                string
+	Param               string
+	HTTPStatus          int
+	RetryAfterSeconds   int
+	Operation           string
+	JobID               string
+	Terminal            bool
+	SubmissionUncertain bool
 }
 
 func (err *Error) Error() string {
+	if err.Operation != "" {
+		return err.jobMessage()
+	}
 	switch err.Kind {
 	case "invalid_request":
 		switch err.Param {
@@ -79,6 +86,10 @@ func responseError(status int, header http.Header, body []byte, now time.Time) *
 		result.Kind = "permission"
 	case status == 404:
 		result.Kind = "not_found"
+	case status == 402:
+		result.Kind = "payment"
+	case status == 409:
+		result.Kind = "conflict"
 	case status == 429:
 		result.Kind = "rate_limit"
 	case status >= 500:
@@ -108,7 +119,10 @@ func allowedCode(code string) bool {
 	switch code {
 	case "invalid_api_key", "permission_denied", "model_not_found", "invalid_request_error",
 		"not_found", "request_too_large", "request_timeout", "rate_limit_exceeded",
-		"error_budget_exceeded", "upstream_busy", "internal_error", "unsupported_media":
+		"error_budget_exceeded", "upstream_busy", "internal_error", "unsupported_media",
+		"idempotency_conflict", "create_deadline_exceeded", "generation_timeout",
+		"content_policy_violation", "input_fetch_failed", "insufficient_credits",
+		"api_key_spend_limit_exceeded", "generation_failed", "media_expired":
 		return true
 	}
 	return false
@@ -131,4 +145,33 @@ func retryAfter(raw string, now time.Time) int {
 		}
 	}
 	return 0
+}
+
+func (err *Error) jobMessage() string {
+	switch err.Kind {
+	case "invalid_request":
+		return "The video request or saved identity is invalid."
+	case "authentication":
+		return "This video operation requires a valid AskDodo API key."
+	case "permission":
+		return "API access is not enabled for this account."
+	case "payment":
+		return "The balance or API key spend limit does not permit this request."
+	case "conflict":
+		return "The saved task identity conflicts with an existing request. Do not resubmit."
+	case "not_found":
+		return "The saved video task or specification was not found. Do not create a replacement automatically."
+	case "rate_limit":
+		return "The video request limit was reached. Preserve the saved task identity."
+	case "unavailable":
+		return "The video service is temporarily unavailable. Preserve the saved task identity."
+	case "expired":
+		return "The saved video output has expired. No replacement job was submitted."
+	case "local":
+		return "The local video operation could not be completed safely."
+	case "canceled":
+		return "The video operation was canceled. Preserve the saved task identity."
+	default:
+		return "The video operation could not be completed safely. Preserve the saved task identity."
+	}
 }
