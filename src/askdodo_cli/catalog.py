@@ -1,6 +1,7 @@
 """Anonymous, fixed-origin public catalog reads and explicit snapshots."""
 
 import json
+from decimal import Decimal
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -23,7 +24,7 @@ def _loads(raw):
     def reject_constant(value):
         raise CatalogError("Catalog contains a non-finite JSON number")
     try:
-        return json.loads(raw, parse_constant=reject_constant)
+        return json.loads(raw, parse_float=Decimal, parse_constant=reject_constant)
     except (ValueError, UnicodeError) as exc:
         raise CatalogError("Catalog is not valid JSON") from exc
 

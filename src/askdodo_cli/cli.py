@@ -138,6 +138,12 @@ def _error(code, message, hint):
     print(json.dumps({"code": code, "message": message, "hint": hint}, ensure_ascii=True, allow_nan=False), file=sys.stderr)
 
 
+def _json_decimal(value):
+    if isinstance(value, Decimal) and value.is_finite():
+        return str(value)
+    raise TypeError("Catalog contains an unsupported JSON value")
+
+
 def main(argv=None):
     try:
         args = parse_args(sys.argv[1:] if argv is None else argv)
@@ -149,7 +155,7 @@ def main(argv=None):
         if not payload.get("results") or all(row.get("status") in ("missing", "ambiguous") for row in payload["results"]):
             _error(code or 3, "No catalog results match this query", "Check the exact model ID, type, and filters.")
             return code or 3
-        output = json.dumps(payload, ensure_ascii=True, allow_nan=False) if args.json else render(payload)
+        output = json.dumps(payload, ensure_ascii=True, allow_nan=False, default=_json_decimal) if args.json else render(payload)
         print(output)
         return code
     except ValueError as exc:
