@@ -25,14 +25,12 @@ func (client *Client) Queue(ctx context.Context, key string, request QueueReques
 	if err != nil {
 		return QueueResponse{}, err
 	}
-	recoveryID := idempotencyKey
-	if headerID := header.Get("x-askdodo-job-id"); uuidPattern.MatchString(headerID) {
-		recoveryID = headerID
-	}
+	recoveryID := confirmedQueueID(header, nil)
 	object, err := decodeJobObject(body)
 	if err != nil {
 		return QueueResponse{}, uncertainQueue(recoveryID)
 	}
+	recoveryID = confirmedQueueID(header, object)
 	model, ok := object["model"].(string)
 	if !ok || !modelPattern.MatchString(model) {
 		return QueueResponse{}, uncertainQueue(recoveryID)
@@ -146,7 +144,9 @@ func (client *Client) sendJob(ctx context.Context, key, endpoint string, body an
 	if err != nil {
 		problem := transportError(ctx, err)
 		problem.Operation = operation
-		problem.JobID = id
+		if operation == "retrieve" {
+			problem.JobID = id
+		}
 		problem.SubmissionUncertain = operation == "queue"
 		return nil, nil, problem
 	}
@@ -154,6 +154,9 @@ func (client *Client) sendJob(ctx context.Context, key, endpoint string, body an
 	payload, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
 	if err != nil || len(payload) > maxResponseBytes {
 		problem := invalidJob(id)
+		if operation == "queue" {
+			problem = uncertainQueue(confirmedQueueID(response.Header, nil))
+		}
 		problem.Operation = operation
 		problem.SubmissionUncertain = operation == "queue"
 		return nil, nil, problem
@@ -161,13 +164,17 @@ func (client *Client) sendJob(ctx context.Context, key, endpoint string, body an
 	if response.StatusCode != http.StatusOK {
 		problem := responseError(response.StatusCode, response.Header, payload, time.Now().UTC())
 		problem.Operation = operation
-		problem.JobID = id
-		if headerID := response.Header.Get("x-askdodo-job-id"); operation == "queue" && uuidPattern.MatchString(headerID) {
-			problem.JobID = headerID
+		if operation == "retrieve" {
+			problem.JobID = id
+		}
+		var envelope map[string]any
+		if operation == "queue" {
+			envelope, _ = decodeJSONObject(payload, true)
+			problem.JobID = confirmedQueueID(response.Header, envelope)
 		}
 		problem.Terminal = operation == "retrieve" && strings.EqualFold(strings.TrimSpace(response.Header.Get("x-should-retry")), "false")
 		problem.SubmissionUncertain = operation == "queue" && (response.StatusCode >= 500 || response.StatusCode < 400 || response.StatusCode == 408)
-		if problem.Code == "create_deadline_exceeded" {
+		if operation == "queue" && confirmedCreateDeadline(response.StatusCode, envelope) && problem.JobID == "" {
 			problem.SubmissionUncertain = false
 		}
 		return nil, nil, problem
@@ -193,7 +200,32 @@ func (client *Client) singleRequestClient() *http.Client {
 	return &http.Client{Transport: transport, Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
+// confirmedQueueID never substitutes the client-assigned idempotency key. Only
+// explicit, well-formed server evidence can become an application's remote ID.
+func confirmedQueueID(header http.Header, envelope map[string]any) string {
+	if id, ok := envelope["queue_id"].(string); ok && uuidPattern.MatchString(id) {
+		return id
+	}
+	values := header.Values("x-askdodo-job-id")
+	if len(values) == 1 && uuidPattern.MatchString(values[0]) {
+		return values[0]
+	}
+	return ""
+}
+
+func confirmedCreateDeadline(status int, envelope map[string]any) bool {
+	if status != http.StatusServiceUnavailable && status != http.StatusRequestTimeout {
+		return false
+	}
+	detail, ok := envelope["error"].(map[string]any)
+	return ok && detail["code"] == "create_deadline_exceeded"
+}
+
 func decodeJobObject(payload []byte) (map[string]any, error) {
+	return decodeJSONObject(payload, false)
+}
+
+func decodeJSONObject(payload []byte, allowError bool) (map[string]any, error) {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.UseNumber()
 	opening, err := decoder.Token()
@@ -207,8 +239,20 @@ func decodeJobObject(payload []byte) (map[string]any, error) {
 		if err != nil || !ok {
 			return nil, invalidJob("")
 		}
-		if _, exists := result[name]; exists || name == "error" {
+		if _, exists := result[name]; exists || (name == "error" && !allowError) {
 			return nil, invalidJob("")
+		}
+		if name == "error" && allowError {
+			var raw json.RawMessage
+			if err := decoder.Decode(&raw); err != nil {
+				return nil, invalidJob("")
+			}
+			detail, err := decodeJSONObject(raw, false)
+			if err != nil {
+				return nil, err
+			}
+			result[name] = detail
+			continue
 		}
 		var value any
 		if err := decoder.Decode(&value); err != nil {
