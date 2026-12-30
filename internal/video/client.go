@@ -20,7 +20,11 @@ type Client struct {
 }
 
 // NewClient returns a client bounded to a 30-second request timeout.
-func NewClient() *Client { return &Client{Timeout: 30 * time.Second} }
+func NewClient() *Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	return &Client{Transport: transport, Timeout: 30 * time.Second}
+}
 
 // Quote sends one minimal request. It never creates a job, uploads source media,
 // locks a future price, or retains the API key in the result or returned errors.
@@ -47,7 +51,13 @@ func (client *Client) Quote(ctx context.Context, key string, request Request) (R
 	if timeout <= 0 || timeout > time.Minute {
 		timeout = 30 * time.Second
 	}
-	httpClient := &http.Client{Transport: client.Transport, Timeout: timeout,
+	transport := client.Transport
+	if transport == nil {
+		direct := http.DefaultTransport.(*http.Transport).Clone()
+		direct.Proxy = nil
+		transport = direct
+	}
+	httpClient := &http.Client{Transport: transport, Timeout: timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	response, err := httpClient.Do(outgoing)
