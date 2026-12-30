@@ -174,7 +174,8 @@ func compareCatalog(ctx context.Context, inv commands.Invocation, quote video.Re
 	return comparison
 }
 
-// The quote endpoint accepts no aspect-ratio or audio overrides. Only a unique
+// This CLI's minimal quote request sends no aspect-ratio or audio overrides.
+// Only a unique
 // default text configuration with explicit reference-free eligibility is shown
 // independently. Its selected channel/defaults are not attested by the quote.
 func matchingQuoteOptions(inv commands.Invocation, rows []map[string]any) (catalog.Options, string) {
