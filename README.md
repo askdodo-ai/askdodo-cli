@@ -1,8 +1,8 @@
 # AskDodo CLI
 
-Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.1 reads the public model catalog without an API key. It estimates costs without submitting jobs or spending credits.
+Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.2.0 supports anonymous catalog estimates and free authorized video quotes. Neither submits generation jobs or spends generation credits.
 
-The published release is **v0.1.0**. The source development version adds authorized video quotes as described below. Those commands are not included in the v0.1.0 downloads.
+The `models`, `privacy`, `price`, and `compare` commands need no API key and do not read credentials. `video quote` requires an API key and returns a current API quote without locking a future price.
 
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
@@ -14,10 +14,10 @@ askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
 
 A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.10 for the standard route and $9.30 for Flash. Only Flash fits that budget. These are alternative workloads, not a combined purchase. Run the command for current catalog estimates and check the [official video price table](https://askdodo.com/askdodo-api/pricing/video/). This historical example does not compare quality, speed, or success rates.
 
-## Install v0.1.0
+## Install v0.2.0
 
 Download the archive for your computer and `checksums.txt` from the
-[v0.1.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.1.0).
+[v0.2.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.2.0).
 Use the platform and architecture in the archive filename to choose a build.
 
 | Computer | Filename contains | Archive format |
@@ -43,7 +43,7 @@ Verify the installed version.
 askdodo --version
 ```
 
-The output should be `askdodo 0.1.0`. The executable needs no Python or Go runtime.
+The output should be `askdodo 0.2.0`. The executable needs no Python or Go runtime.
 
 ## Install from a local checkout
 
@@ -109,16 +109,15 @@ These declarations do not verify an inference provider's operation or prove end-
 
 The `models`, `privacy`, `price`, and `compare` commands perform anonymous HTTPS GET requests to the fixed public [text](https://gateway.askdodo.com/v1/api-models?type=text) and [video](https://gateway.askdodo.com/v1/api-models?type=video) catalog endpoints. These commands do not read API keys, upload prompts or media, request authorized quotes, or submit paid generation jobs. The catalog server still receives normal connection metadata. There is no automatic fallback to cached prices.
 
-## Development version only — authorized video quotes
+## Get an authorized video quote
 
-This section applies to **v0.2.0-dev built from source**, not the published
-v0.1.0 executable. A quote is free but requires your AskDodo API key. The command
+A quote is free but requires your AskDodo API key. The command
 sends an authorized `POST` to
 `https://gateway.askdodo.com/api/v1/video/quote`. It does not submit a generation
 job, reserve a price, or spend generation credits.
 
 ```sh
-./dist/askdodo video quote seedance-2-5-flash-u \
+askdodo video quote seedance-2-5-flash-u \
   --seconds 5 --resolution 720p --budget-usd 1 \
   --api-key-file /path/to/api-key --json
 ```
@@ -229,7 +228,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-The published v0.1.0 supports model discovery, video and text cost estimation, and declared text-route privacy checks. Source development adds authorized video quotes. Image/audio pricing, generation, job recovery, and downloads remain outside this version.
+Version 0.2.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, and free authorized video quotes. Image/audio pricing, generation, job recovery, and downloads remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
