@@ -64,6 +64,12 @@ func handleError(stderr io.Writer, err error) int {
 }
 
 func execute(ctx context.Context, inv commands.Invocation, stdout io.Writer) (int, error) {
+	if inv.Generate != nil {
+		return executeGenerate(ctx, inv, stdout)
+	}
+	if inv.Job != nil {
+		return executeJob(ctx, inv, stdout)
+	}
 	if inv.Quote != nil {
 		return executeQuote(ctx, inv, stdout)
 	}

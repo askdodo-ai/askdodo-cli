@@ -12,6 +12,15 @@ import (
 
 // Render returns human-readable output without a trailing newline.
 func Render(payload map[string]any) string {
+	switch payload["kind"] {
+	case "video_generation":
+		return renderGeneration(payload)
+	case "local_jobs":
+		return renderLocalJobs(payload)
+	case "video_job_status", "video_job_download":
+		return renderJob(payload)
+	}
+
 	results := maps(payload["results"])
 	conditions := object(payload["conditions"])
 	var lines []string
