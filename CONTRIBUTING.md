@@ -1,6 +1,6 @@
 # Working on AskDodo CLI
 
-The module supports Go 1.22 or later and selects the Go 1.26.7 build toolchain. The package layout follows the entry-point and internal
+The module supports Go 1.25 or later and selects the Go 1.26.7 build toolchain. The package layout follows the entry-point and internal
 package separation used by the [official OpenAI CLI](https://github.com/openai/openai-cli).
 AskDodo implements its own read-only command set and catalog rules.
 
@@ -12,7 +12,8 @@ AskDodo implements its own read-only command set and catalog rules.
 | `internal/catalog` | HTTPS reads, snapshots, model discovery, exact pricing, and privacy conditions. |
 | `internal/output` | Human-readable rendering of the same structured results. |
 | `internal/config` | Credential selection and private key-file handling for authorized commands. |
-| `internal/video` | Authorized video quote requests and validated responses. |
+| `internal/video` | Authorized video quote, submission, retrieval, and media-download boundaries. |
+| `internal/jobs` | Minimal private, atomic local recovery records. |
 
 Keep network access separate from calculations and presentation. Preserve missing
 values as unknown. Use exact decimal calculations for money and decimal strings
@@ -52,6 +53,32 @@ Use explicit nonexistent paths or disposable dummy files and prevent outbound
 network access when a dummy key passes validation. Do not read a developer's
 normal key file as part of a credential-free check. Successful service quotes
 require a separately authorized live check with an API key.
+
+## Development video jobs
+
+Source development reports `0.3.0-dev`. Published `v0.2.0` provides quotes but
+not generation or job recovery. Generation must remain a quote preview unless
+`--execute`, a budget, a prompt source, and the payment confirmation are present.
+Noninteractive execution also requires `--accept-price-change` and cannot promise
+a hard final-charge ceiling.
+
+Persist a private local identity before the paid request. If persistence fails,
+do not submit. Record a returned service model and queue UUID rather than assuming
+they match the requested model or Idempotency-Key. Preserve uncertainty after
+network or local-save failures. Status, download, and recovery must never create
+a new job or retry submission automatically.
+
+The jobs store uses `os.Root` to anchor file access, exact UUID filenames, and
+atomic publication. It stores only IDs, model, state, and timestamps. Unix records
+require owner-only `600` permissions in a `700` directory. Directory and record
+symlinks are rejected. Do not persist prompts, credentials, signed URLs, quotes,
+or upstream bodies. Windows access follows ACLs. Record operations are serialized
+within one Store instance; they are not a cross-process transaction protocol.
+
+Credential-free manual checks can use `jobs list`, invalid job IDs, disposable
+private record directories, and blocked networking. Verify that anonymous catalog
+commands and local listing do not load credentials. Paid execution requires its
+own explicit authorization and must not be used as a routine build check.
 
 ## Local archives
 

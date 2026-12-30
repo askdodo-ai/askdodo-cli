@@ -4,6 +4,8 @@ Check whether an API workload fits your budget and which text routes meet your s
 
 The `models`, `privacy`, `price`, and `compare` commands need no API key and do not read credentials. `video quote` requires an API key and returns a current API quote without locking a future price.
 
+The published release is **v0.2.0**. Source development **v0.3.0-dev** adds the generation and recovery workflow below. These new commands are not in the v0.2.0 downloads.
+
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
 ```sh
@@ -47,7 +49,7 @@ The output should be `askdodo 0.2.0`. The executable needs no Python or Go runti
 
 ## Install from a local checkout
 
-Requires Go 1.22 or later, with the Go 1.26.7 toolchain recommended for builds. Run from the root of this checkout.
+Requires Go 1.25 or later, with the Go 1.26.7 toolchain recommended for builds. Run from the root of this checkout.
 
 ```sh
 mkdir -p dist
@@ -137,8 +139,11 @@ authorization failure produces an error, never a substitute catalog quote.
 
 ### Choose a credential source
 
-Credentials are read only by `video quote`. Set a nonempty `ASKDODO_API_KEY` in
-your process environment, or keep a raw API key in a private file. File contents
+Credentials are used by authorized operations. In v0.2.0 this is `video quote`.
+In source development, quote previews, paid submissions, status retrieval, and
+download retrieval also require a key. `jobs list` and the four anonymous catalog
+commands do not read credentials. Set a nonempty `ASKDODO_API_KEY` in your process
+environment, or keep a raw API key in a private file. File contents
 must be the key itself, not JSON or a shell assignment. Avoid putting a key
 literal in command arguments or shell history.
 
@@ -173,6 +178,90 @@ not identify its route or default settings. It may include
 review, with the catalog defaults stated separately. Equal amounts do not
 prove equal conditions, and `quote_minus_catalog_usd` remains null. A difference
 does not authorize generation.
+
+## Development version only — generate and resume video jobs
+
+These examples require a local **v0.3.0-dev** build. `video generate` defaults to
+a free authorized quote preview. It does not read a prompt or submit a job until
+you add `--execute`.
+
+```sh
+./dist/askdodo video generate seedance-2-5-flash-u --seconds 5 --budget-usd 1
+```
+
+A paid submission requires an explicit budget and exactly one prompt source.
+The interactive path displays a fresh quote and requires typing `PAY` on a real
+terminal. Standard input is reserved for the prompt when `--prompt-stdin` is used.
+`--json` does not waive payment confirmation.
+
+```sh
+./dist/askdodo video generate seedance-2-5-flash-u --seconds 5 \
+  --budget-usd 1 --prompt-file /path/to/prompt.txt --execute
+```
+
+For noninteractive execution, `--accept-price-change` must accompany `--execute`
+and `--budget-usd`. This explicitly accepts that the quote check is not a
+server-enforced spending cap. A price may change between quotation and submission.
+Do not use this path when a strict final-charge ceiling is required. This command
+supports one text-to-video output without reference media. It does not accept
+prompt literals, reference URLs, audio overrides, or aspect-ratio overrides.
+
+### Find and recover a submission
+
+Before submitting, the CLI persists a random UUIDv4 and the model in a private
+local record. If that save fails, it does not submit. The local UUID is sent as an
+Idempotency-Key, but the server can return a different queue UUID. Keep the local
+job ID printed by the CLI and the actual model and queue ID when available.
+
+```sh
+./dist/askdodo jobs list --json
+./dist/askdodo jobs status LOCAL_JOB_ID
+./dist/askdodo jobs status LOCAL_JOB_ID --wait 60
+./dist/askdodo jobs download LOCAL_JOB_ID --wait 60 --output ./video.mp4
+```
+
+`jobs list` reads local records without credentials or network access. Status and
+download operations retrieve an existing job and never submit it again.
+`--wait` defaults to a single query and accepts at most 300 seconds. An explicit
+server identity also works with `jobs status QUEUE_UUID --model MODEL` or
+`jobs status --model MODEL --queue-id QUEUE_UUID`. Use the same forms with
+`jobs download` and an explicit `--output` path. Existing files are not overwritten.
+
+A timeout after submission can leave the outcome unknown. Its local record keeps
+the attempted identity and state. An Idempotency-Key does not prove the server
+created or charged exactly once. The CLI never resubmits an unknown attempt.
+If no queue ID was received, use the actual server model and queue UUID when you
+recover them. Do not start another generation merely to retry a failed status
+query or download.
+
+Local records contain only the local UUID, model, known queue UUID, state, and UTC
+timestamps. They exclude prompts, API keys, signed output URLs, quotes, and raw
+responses. The prompt file you supplied and the downloaded video remain separate
+files under your control. The default record directory is platform-specific.
+
+| Platform | Local job directory |
+| --- | --- |
+| macOS | `~/Library/Application Support/askdodo/jobs` |
+| Linux | `$XDG_CONFIG_HOME/askdodo/jobs`, or `~/.config/askdodo/jobs` when unset |
+| Windows | `%AppData%\askdodo\jobs` |
+
+Select another location with `--jobs-dir`. Unix directories and records must be
+owned by the current user with modes `700` and `600`. Symbolic-link paths are
+rejected. Windows uses the account's ACLs. Back up records if you need recovery
+after removing the CLI's configuration directory.
+
+Downloads accept only the current job's unexpired HTTPS delivery URL on the exact
+`gateway.askdodo.com` host. Other delivery hosts and redirects are rejected.
+Downloads send no API key to the media request, publish the file atomically, and
+are limited to 1 GiB and ten minutes per transfer. A failed download keeps the
+job identity available for another retrieval attempt.
+
+Development workflow exits are `0` for a successful query or submission, `2` for
+invalid arguments, configuration, or unavailable confirmation, `3` when work is
+not ready, a wait expires, or a quote/specification cannot be verified, `4` when
+the budget or payment confirmation rejects execution, and `5` for upstream,
+local-record, or download failures. A successful submission is not a completed
+video. Check the returned status and local job ID before continuing.
 
 ## Script the result
 
@@ -228,7 +317,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-Version 0.2.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, and free authorized video quotes. Image/audio pricing, generation, job recovery, and downloads remain outside this version.
+Version 0.2.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, and free authorized video quotes. The source development version adds video generation, recovery, and downloads as described above. Image/audio pricing remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
