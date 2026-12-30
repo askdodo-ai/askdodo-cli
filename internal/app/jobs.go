@@ -52,6 +52,7 @@ func executeJob(ctx context.Context, inv commands.Invocation, stdout io.Writer) 
 				payload["reason"] = "The candidate identity was retrieved, but could not be saved locally. Retain the displayed model and queue UUID; do not generate again."
 				return finishJob(inv, stdout, payload, 5)
 			}
+			payload["results"].([]map[string]any)[0]["saved_state"] = "submitted"
 		}
 	}
 	if err != nil {

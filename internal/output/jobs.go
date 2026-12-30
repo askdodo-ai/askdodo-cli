@@ -19,6 +19,9 @@ func renderGeneration(payload map[string]any) string {
 	if payload["reason"] != nil {
 		lines = append(lines, "Status  "+label(payload["reason"]))
 	}
+	if err := object(payload["error"]); len(err) > 0 {
+		lines = append(lines, "API error  "+label(err["kind"])+" · "+label(err["code"])+" · HTTP "+label(err["http_status"]))
+	}
 	if payload["note"] != nil {
 		lines = append(lines, label(payload["note"]))
 	}
@@ -40,9 +43,9 @@ func renderJob(payload map[string]any) string {
 	results := maps(payload["results"])
 	rows := make([][]any, 0, len(results))
 	for _, row := range results {
-		rows = append(rows, []any{row["local_job_id"], row["model"], row["queue_id"], row["status"], row["retry_after_seconds"]})
+		rows = append(rows, []any{row["local_job_id"], row["model"], row["queue_id"], row["status"], row["saved_state"], row["retry_after_seconds"]})
 	}
-	lines := table([]string{"Local ID", "Model", "Queue UUID", "Server status", "Retry after seconds"}, rows)
+	lines := table([]string{"Local ID", "Model", "Queue UUID", "Server status", "Saved state", "Retry after seconds"}, rows)
 	for _, row := range results {
 		if row["status"] == "PROCESSING" {
 			lines = append(lines, "PROCESSING is a successful status query; the video is not complete.")

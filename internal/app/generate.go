@@ -131,6 +131,7 @@ func submitOnce(ctx context.Context, inv commands.Invocation, credential config.
 	payload["note"] = "One paid request was submitted once. The quoted amount is not a guaranteed final charge. Use jobs status or jobs download with the saved identity; do not repeat generate to recover this job."
 	setRecovery(payload, record, queued.Model, queued.QueueID)
 	if _, err = store.Bind(record.ID, queued.Model, queued.QueueID); err != nil {
+		payload["complete"] = false
 		payload["recovery_saved"] = false
 		payload["reason"] = "The service returned a job, but its identity could not be saved locally. Retain the displayed model and queue ID; do not submit again."
 		return finishGeneration(stdout, inv, payload, 5)
@@ -145,6 +146,7 @@ func failedSubmission(stdout io.Writer, inv commands.Invocation, payload map[str
 	queueID := ""
 	uncertain := true
 	if errors.As(err, &upstream) {
+		payload["error"] = safeJobError(upstream)
 		uncertain = upstream.SubmissionUncertain
 		if !uncertain {
 			state = "failed"
