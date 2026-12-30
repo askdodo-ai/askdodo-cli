@@ -15,6 +15,10 @@ class UsageError(ValueError):
 
 
 class Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
     def error(self, message):
         raise UsageError(message)
 
@@ -43,6 +47,8 @@ def _money(value):
         raise argparse.ArgumentTypeError("must be a decimal USD amount") from exc
     if not number.is_finite() or number < 0:
         raise argparse.ArgumentTypeError("must be a finite nonnegative USD amount")
+    if len(value) > 100 or abs(number.as_tuple().exponent) > 100 or number.adjusted() > 30:
+        raise argparse.ArgumentTypeError("USD amount is too large or precise")
     return number
 
 
@@ -98,6 +104,8 @@ def parse_args(argv):
     args = _parser().parse_args(remainder)
     for key, value in vars(options).items():
         setattr(args, key, value)
+    if args.catalog_file is not None and not args.catalog_file.strip():
+        raise UsageError("--catalog-file must be a nonempty file path")
     defaults = {"ids": [], "search": None, "require_zdr": False, "require_tee": False,
                 "seconds": [5], "resolution": "720p", "aspect_ratio": "16:9", "audio": True,
                 "clips": 1, "budget_usd": None, "input_tokens": 0, "output_tokens": 0, "requests": 1}
@@ -138,7 +146,7 @@ def main(argv=None):
         payload, code = evaluate(args, rows)
         payload = dict(payload, schema_version=1, submitted=False, **metadata)
         # Missing/ambiguous rows still carry useful structured per-model evidence.
-        if not payload.get("results"):
+        if not payload.get("results") or all(row.get("status") in ("missing", "ambiguous") for row in payload["results"]):
             _error(code or 3, "No catalog results match this query", "Check the exact model ID, type, and filters.")
             return code or 3
         output = json.dumps(payload, ensure_ascii=True, allow_nan=False) if args.json else render(payload)
