@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 authors = [{name = "AskDodo"}]
 dependencies = []
+license-files = ["THIRD_PARTY_NOTICES.md"]
 
 [project.scripts]
 askdodo = "askdodo_cli.cli:main"
@@ -17,5 +18,3 @@ askdodo = "askdodo_cli.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
-[tool.setuptools]
-license-files = ["THIRD_PARTY_NOTICES.md"]
