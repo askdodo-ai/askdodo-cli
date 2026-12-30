@@ -12,10 +12,8 @@ import (
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
 	"github.com/askdodo-ai/askdodo-cli/internal/commands"
 	"github.com/askdodo-ai/askdodo-cli/internal/output"
+	"github.com/askdodo-ai/askdodo-cli/internal/version"
 )
-
-// Version can be supplied at build time without adding runtime configuration.
-var Version = "0.2.0-dev"
 
 type commandError struct {
 	code          int
@@ -47,7 +45,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		resultCode, err = execute(ctx, inv, stdout)
 		return err
 	}
-	root := commands.New(Version, stdout, stderr, handler)
+	root := commands.New(version.Version, stdout, stderr, handler)
 	if err := root.Run(ctx, args); err != nil {
 		return handleError(stderr, err)
 	}

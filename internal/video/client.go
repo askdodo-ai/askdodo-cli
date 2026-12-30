@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/askdodo-ai/askdodo-cli/internal/version"
 )
 
 const maxResponseBytes = 1024 * 1024
@@ -46,7 +48,7 @@ func (client *Client) Quote(ctx context.Context, key string, request Request) (R
 	outgoing.Header.Set("Authorization", "Bearer "+key)
 	outgoing.Header.Set("Content-Type", "application/json")
 	outgoing.Header.Set("Accept", "application/json")
-	outgoing.Header.Set("User-Agent", "askdodo-cli/0.2")
+	outgoing.Header.Set("User-Agent", version.UserAgent())
 	timeout := client.Timeout
 	if timeout <= 0 || timeout > time.Minute {
 		timeout = 30 * time.Second

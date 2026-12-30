@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/askdodo-ai/askdodo-cli/internal/version"
 )
 
 const catalogURL = "https://gateway.askdodo.com/v1/api-models"
@@ -35,7 +37,7 @@ func loadHTTP(ctx context.Context, modelType string) ([]Object, map[string]any, 
 			return nil, nil, err
 		}
 		req.Header.Set("Accept", "application/json")
-		req.Header.Set("User-Agent", "askdodo-cli/0.1.0")
+		req.Header.Set("User-Agent", version.UserAgent())
 		response, err := client.Do(req)
 		if err != nil {
 			return nil, nil, fmt.Errorf("public catalog request failed: %w", err)
