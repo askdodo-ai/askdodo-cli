@@ -11,6 +11,8 @@ AskDodo implements its own read-only command set and catalog rules.
 | `internal/commands` | Command definitions and argument validation. |
 | `internal/catalog` | HTTPS reads, snapshots, model discovery, exact pricing, and privacy conditions. |
 | `internal/output` | Human-readable rendering of the same structured results. |
+| `internal/config` | Credential selection and private key-file handling for authorized commands. |
+| `internal/video` | Authorized video quote requests and validated responses. |
 
 Keep network access separate from calculations and presentation. Preserve missing
 values as unknown. Use exact decimal calculations for money and decimal strings
@@ -30,6 +32,25 @@ Keep generated binaries, snapshots, and command output out of source packages.
 Use an explicit timestamped catalog snapshot to compare estimates across changes.
 Manual command checks should cover video and text estimates, privacy exclusions,
 partial results, invalid input, unavailable catalogs, and the rendered tables.
+
+## Development video quotes
+
+The source development version reports `0.2.0-dev`. The published `v0.1.0`
+release does not contain `video quote`. Keep the existing anonymous catalog
+commands independent of credential loading.
+
+The quote boundary is a free authorized `POST /api/v1/video/quote`, with only
+`model`, `resolution`, `duration`, and `input` in its request. It must not call a
+generation endpoint, follow redirects, retry automatically, or expose API keys
+and upstream response text in diagnostics. Keep API quotes distinct from catalog
+estimates, including any conditions that cannot be compared.
+
+Manual checks can cover help, invalid options, credential-source conflicts,
+missing or insecure key files, and blocked-network behavior without real keys.
+Use explicit nonexistent paths or disposable dummy files and prevent outbound
+network access when a dummy key passes validation. Do not read a developer's
+normal key file as part of a credential-free check. Successful service quotes
+require a separately authorized live check with an API key.
 
 ## Local archives
 

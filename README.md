@@ -2,6 +2,8 @@
 
 Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.1 reads the public model catalog without an API key. It estimates costs without submitting jobs or spending credits.
 
+The published release is **v0.1.0**. The source development version adds authorized video quotes as described below. Those commands are not included in the v0.1.0 downloads.
+
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
 ```sh
@@ -105,7 +107,69 @@ Privacy checks inspect the **exact text API route's catalog declarations**. Zero
 
 These declarations do not verify an inference provider's operation or prove end-to-end encryption. Inference input/output, uploaded files, external tools, and account records can have different retention conditions. Consult the [AskDodo privacy explanation](https://askdodo.com/private-ai-api/) for the relevant service and scope.
 
-The CLI performs anonymous HTTPS GET requests to the fixed public [text](https://gateway.askdodo.com/v1/api-models?type=text) and [video](https://gateway.askdodo.com/v1/api-models?type=video) catalog endpoints. It does not read API keys, upload prompts or media, request authorized quotes, or submit paid generation jobs. The catalog server still receives normal connection metadata. There is no automatic fallback to cached prices.
+The `models`, `privacy`, `price`, and `compare` commands perform anonymous HTTPS GET requests to the fixed public [text](https://gateway.askdodo.com/v1/api-models?type=text) and [video](https://gateway.askdodo.com/v1/api-models?type=video) catalog endpoints. These commands do not read API keys, upload prompts or media, request authorized quotes, or submit paid generation jobs. The catalog server still receives normal connection metadata. There is no automatic fallback to cached prices.
+
+## Development version only — authorized video quotes
+
+This section applies to **v0.2.0-dev built from source**, not the published
+v0.1.0 executable. A quote is free but requires your AskDodo API key. The command
+sends an authorized `POST` to
+`https://gateway.askdodo.com/api/v1/video/quote`. It does not submit a generation
+job, reserve a price, or spend generation credits.
+
+```sh
+./dist/askdodo video quote seedance-2-5-flash-u \
+  --seconds 5 --resolution 720p --budget-usd 1 \
+  --api-key-file /path/to/api-key --json
+```
+
+The command supports text input only, with `--input text`, 5 seconds, and 720p
+as defaults. `--seconds` accepts one integer from 1 to 60. The request contains
+only `model`, `resolution`, `duration`, and `input`. Prompt text, audio settings,
+aspect ratio, reference-media URLs, clip batches, and generation are not accepted.
+A public catalog estimate and an authorized quote answer different questions.
+The quote is the API's current response for those four fields and cannot establish
+a price for options absent from the quote request. A budget checks that quote
+only. It is not a spending authorization or a server-enforced spending limit.
+
+Offline catalog options cannot be combined with `video quote`. The CLI does not
+retry the authorized request automatically or follow redirects. A network or
+authorization failure produces an error, never a substitute catalog quote.
+
+### Choose a credential source
+
+Credentials are read only by `video quote`. Set a nonempty `ASKDODO_API_KEY` in
+your process environment, or keep a raw API key in a private file. File contents
+must be the key itself, not JSON or a shell assignment. Avoid putting a key
+literal in command arguments or shell history.
+
+A nonempty environment key takes precedence over the default key file. Giving
+both `ASKDODO_API_KEY` and an explicit `--api-key-file` is an error. With no
+environment key, the explicit file is used if supplied. Otherwise the CLI reads
+the platform's default file.
+
+| Platform | Default API key file |
+| --- | --- |
+| macOS | `~/Library/Application Support/askdodo/api-key` |
+| Linux | `$XDG_CONFIG_HOME/askdodo/api-key`, or `~/.config/askdodo/api-key` when unset |
+| Windows | `%AppData%\askdodo\api-key` |
+
+Key files must be regular files no larger than 16 KiB. Symbolic links in the
+file or any parent directory are rejected. On Unix, the file must belong to the
+current user and have no group or other permissions, such as mode `600`. Windows
+file access follows the account's ACLs rather than Unix permission bits.
+The CLI does not print the key or include it in JSON output.
+
+Successful quotes exit 0. A quote above `--budget-usd` is retained in output and
+exits 4. Invalid arguments or credential configuration exit 2. A quote service response
+identifying a missing model or specification exits 3. Network, authorization,
+and invalid quote responses exit 5. A successful quote remains
+usable when the catalog cannot provide a like-for-like comparison. That
+comparison is explicitly marked `not_comparable` rather than treating a catalog
+estimate as an authorized quote. JSON uses `kind: "video_quote"`, a `quoted`
+result, and `price_locked: false`. The separate `comparison` reports `matched`,
+`different`, or `not_comparable`, with a USD difference only when an exact
+catalog comparison is available. A difference does not authorize generation.
 
 ## Script the result
 
@@ -126,7 +190,7 @@ A partial comparison preserves successful rows, explains unsuccessful rows, sets
 | `2` | Invalid command or arguments. |
 | `3` | Missing or ambiguous catalog information, or a partial result. |
 | `4` | Complete evaluation finds a workload group with no qualifying candidate. |
-| `5` | Network failure or invalid catalog structure. |
+| `5` | Network, authorization, catalog, or quote-response failure. |
 
 Unknown information takes precedence over a definitive rejection. A partial comparison exits 3 even if none of its known rows qualifies. A price over budget is still shown. The budget does not authorize a purchase.
 
@@ -161,7 +225,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-Version 0.1 supports model discovery, video and text cost estimation, and declared text-route privacy checks. Image/audio pricing, authenticated quotes, generation, job recovery, and downloads are outside this version.
+The published v0.1.0 supports model discovery, video and text cost estimation, and declared text-route privacy checks. Source development adds authorized video quotes. Image/audio pricing, generation, job recovery, and downloads remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
