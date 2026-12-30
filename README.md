@@ -230,9 +230,11 @@ server identity also works with `jobs status QUEUE_UUID --model MODEL` or
 A timeout after submission can leave the outcome unknown. Its local record keeps
 the attempted identity and state. An Idempotency-Key does not prove the server
 created or charged exactly once. The CLI never resubmits an unknown attempt.
-If no queue ID was received, use the actual server model and queue UUID when you
-recover them. Do not start another generation merely to retry a failed status
-query or download.
+For an unresolved submission, status may try the saved UUID as a read-only
+lookup candidate. A not-found response does not prove that nothing was created
+or charged. If no queue ID was received, use the actual server model and queue
+UUID when you recover them. Do not start another generation merely to retry a
+failed status query or download.
 
 Local records contain only the local UUID, model, known queue UUID, state, and UTC
 timestamps. They exclude prompts, API keys, signed output URLs, quotes, and raw
