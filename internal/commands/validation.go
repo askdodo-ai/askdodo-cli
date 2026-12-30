@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
@@ -12,6 +13,7 @@ import (
 )
 
 var integerPattern = regexp.MustCompile(`^[+-]?[0-9]+(?:_[0-9]+)*$`)
+var decimalPattern = regexp.MustCompile(`^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`)
 
 func enum(value string, choices ...string) error {
 	for _, choice := range choices {
@@ -113,6 +115,13 @@ func pricingOptions(cmd *cli.Command, opts *catalog.Options) error {
 	if cmd.IsSet("budget-usd") && opts.BudgetUSD == "" {
 		return fmt.Errorf("--budget-usd requires a decimal USD amount")
 	}
+	if cmd.IsSet("budget-usd") {
+		var err error
+		opts.BudgetUSD, err = budgetValue(opts.BudgetUSD)
+		if err != nil {
+			return err
+		}
+	}
 	if opts.Type == "video" {
 		opts.Resolution = cmd.String("resolution")
 		opts.AspectRatio = cmd.String("aspect-ratio")
@@ -139,6 +148,42 @@ func pricingOptions(cmd *cli.Command, opts *catalog.Options) error {
 		return fmt.Errorf("at least one token count must be positive")
 	}
 	return nil
+}
+
+// budgetValue preserves the original Python parser's input limits in addition
+// to catalog.ValidateOptions' shared monetary validation. Decimal accepted
+// underscores, whitespace, and signed zero; the normalized value remains exact.
+func budgetValue(raw string) (string, error) {
+	if len([]rune(raw)) > 100 {
+		return "", fmt.Errorf("USD amount is too large or precise")
+	}
+	value := strings.ReplaceAll(strings.TrimSpace(raw), "_", "")
+	if !decimalPattern.MatchString(value) {
+		return "", fmt.Errorf("budget must be a finite nonnegative decimal USD amount")
+	}
+	coefficient := strings.TrimLeft(value, "+-")
+	exponent := 0
+	if position := strings.IndexAny(coefficient, "eE"); position >= 0 {
+		parsed, err := strconv.Atoi(coefficient[position+1:])
+		if err != nil || parsed < -200 || parsed > 200 {
+			return "", fmt.Errorf("USD amount is too large or precise")
+		}
+		exponent = parsed
+		coefficient = coefficient[:position]
+	}
+	if position := strings.IndexByte(coefficient, '.'); position >= 0 {
+		exponent -= len(coefficient) - position - 1
+		coefficient = coefficient[:position] + coefficient[position+1:]
+	}
+	digits := strings.TrimLeft(coefficient, "0")
+	adjusted := exponent
+	if digits != "" {
+		adjusted += len(digits) - 1
+	}
+	if exponent < -100 || exponent > 100 || adjusted > 30 {
+		return "", fmt.Errorf("USD amount is too large or precise")
+	}
+	return value, nil
 }
 
 // ValidateRaw rejects valued boolean switches, which Python v0.1 did not accept.
