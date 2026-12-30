@@ -12,6 +12,37 @@ askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
 
 A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.10 for the standard route and $9.30 for Flash. Only Flash fits that budget. These are alternative workloads, not a combined purchase. Run the command for current catalog estimates and check the [official video price table](https://askdodo.com/askdodo-api/pricing/video/). This historical example does not compare quality, speed, or success rates.
 
+## Install v0.1.0
+
+Download the archive for your computer and `checksums.txt` from the
+[v0.1.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.1.0).
+Use the platform and architecture in the archive filename to choose a build.
+
+| Computer | Filename contains | Archive format |
+| --- | --- | --- |
+| macOS, Apple silicon | `darwin_arm64` | `.tar.gz` |
+| macOS, Intel | `darwin_amd64` | `.tar.gz` |
+| Linux, ARM64 | `linux_arm64` | `.tar.gz` |
+| Linux, x86-64 | `linux_amd64` | `.tar.gz` |
+| Windows, ARM64 | `windows_arm64` | `.zip` |
+| Windows, x86-64 | `windows_amd64` | `.zip` |
+
+Before extracting, compute the archive's SHA-256 hash with `shasum -a 256 FILE`
+on macOS, `sha256sum FILE` on Linux, or `Get-FileHash FILE -Algorithm SHA256`
+in PowerShell. Replace `FILE` with the downloaded archive's filename. Compare
+the full hash with that file's entry in `checksums.txt` and continue only if they
+match.
+
+Extract the archive and put `askdodo` (`askdodo.exe` on Windows) in a directory
+on your `PATH`. Keep the included third-party notices with redistributed copies.
+Verify the installed version.
+
+```sh
+askdodo --version
+```
+
+The output should be `askdodo 0.1.0`. The executable needs no Python or Go runtime.
+
 ## Install from a local checkout
 
 Requires Go 1.22 or later, with the Go 1.26.7 toolchain recommended for builds. Run from the root of this checkout.
@@ -28,7 +59,7 @@ Put the executable in a directory on your `PATH` to use `askdodo` directly. You 
 GOTOOLCHAIN=go1.26.7 go install ./cmd/askdodo
 ```
 
-The built executable needs no Python or Go runtime. Building downloads the selected Go toolchain and dependencies declared in `go.mod` when they are not already cached. These commands use the local checkout and do not assume a published release or package.
+The built executable needs no Python or Go runtime. Building downloads the selected Go toolchain and dependencies declared in `go.mod` when they are not already cached. These commands build the local checkout.
 
 ## Find an exact model route
 
