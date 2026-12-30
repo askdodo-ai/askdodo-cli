@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/big"
 	"sort"
@@ -52,7 +53,11 @@ func validate(opts Options, rows []Object) (int, error) {
 	} {
 		n, ok := integer(field.value)
 		if !ok || n.Sign() < 0 || (field.positive && n.Sign() == 0) {
-			return 2, fmt.Errorf("%s must be a %s integer", field.name, map[bool]string{true: "positive", false: "nonnegative"}[field.positive])
+			kind := "nonnegative"
+			if field.positive {
+				kind = "positive"
+			}
+			return 2, fmt.Errorf("%s must be a %s integer", field.name, kind)
 		}
 		if n.Cmp(new(big.Int).Exp(big.NewInt(10), big.NewInt(30), nil)) >= 0 {
 			return 2, fmt.Errorf("%s exceeds supported workload size", field.name)
@@ -69,12 +74,30 @@ func validate(opts Options, rows []Object) (int, error) {
 	return 0, nil
 }
 
+// ValidateOptions checks arguments before any catalog network request.
+func ValidateOptions(opts Options) error {
+	if _, err := validate(opts, nil); err != nil {
+		return err
+	}
+	if opts.BudgetUSD != "" {
+		if _, err := decimal(opts.BudgetUSD); err != nil {
+			return fmt.Errorf("invalid budget_usd: %w", err)
+		}
+	}
+	return nil
+}
+
 // Evaluate returns a stable JSON payload and exit status without network or I/O.
 // Errors are classified as invalid options (2) or malformed catalog data (5).
 func Evaluate(opts Options, rows []map[string]any) (map[string]any, int, error) {
 	if code, err := validate(opts, rows); err != nil {
 		return nil, code, err
 	}
+	// Normalize integer JSON lexemes so direct callers also receive valid JSON.
+	opts.Clips = json.Number(countValue(opts.Clips).String())
+	opts.Requests = json.Number(countValue(opts.Requests).String())
+	opts.InputTokens = json.Number(countValue(opts.InputTokens).String())
+	opts.OutputTokens = json.Number(countValue(opts.OutputTokens).String())
 	var budget *big.Rat
 	if opts.BudgetUSD != "" {
 		var err error
@@ -182,7 +205,10 @@ func evaluatePricing(opts Options, selected []Object, conditions Object, budget 
 			results = append(results, group...)
 		}
 	} else {
-		copyInto(conditions, Object{"input_tokens": opts.InputTokens, "output_tokens": opts.OutputTokens, "requests": opts.Requests, "cache": "uncached", "external_tools": "excluded"})
+		copyInto(conditions, Object{
+			"input_tokens": opts.InputTokens, "output_tokens": opts.OutputTokens,
+			"requests": opts.Requests, "cache": "uncached", "external_tools": "excluded",
+		})
 		for _, id := range ids {
 			item, err := estimateText(id, matching(selected, id), opts, budget)
 			if err != nil {
