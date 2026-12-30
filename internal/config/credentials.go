@@ -57,8 +57,16 @@ func LoadCredential(explicitFile string) (Credential, error) {
 }
 
 func validateKey(value string) (string, error) {
-	if value == "" || len(value) > maxKeyBytes {
+	if value == "" || len(value) > 4096 {
 		return "", fmt.Errorf("invalid key")
+	}
+	if strings.ContainsAny(value, "{}[]\"'`") {
+		return "", fmt.Errorf("invalid key")
+	}
+	for _, name := range []string{"ASKDODO_API_KEY=", "API_KEY=", "OPENAI_API_KEY="} {
+		if strings.HasPrefix(value, name) {
+			return "", fmt.Errorf("invalid key")
+		}
 	}
 	for _, char := range value {
 		if char < '!' || char > '~' {
@@ -108,7 +116,13 @@ func readKeyFile(path string) (string, error) {
 	if err != nil || len(raw) > maxKeyBytes {
 		return "", fmt.Errorf("cannot read API key file within the allowed size")
 	}
-	key, err := validateKey(strings.TrimSpace(string(raw)))
+	value := string(raw)
+	if strings.HasSuffix(value, "\r\n") {
+		value = strings.TrimSuffix(value, "\r\n")
+	} else if strings.HasSuffix(value, "\n") {
+		value = strings.TrimSuffix(value, "\n")
+	}
+	key, err := validateKey(value)
 	if err != nil {
 		return "", fmt.Errorf("API key file must contain one nonempty API key, not JSON or shell configuration")
 	}

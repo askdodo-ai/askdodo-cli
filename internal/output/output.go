@@ -16,6 +16,8 @@ func Render(payload map[string]any) string {
 	conditions := object(payload["conditions"])
 	var lines []string
 	switch payload["kind"] {
+	case "video_quote":
+		lines = renderQuote(payload, results, conditions)
 	case "catalog_estimate":
 		lines = renderEstimate(results, conditions)
 	case "model_catalog":

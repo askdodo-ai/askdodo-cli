@@ -189,6 +189,11 @@ func budgetValue(raw string) (string, error) {
 // ValidateRaw rejects valued boolean switches, which Python v0.1 did not accept.
 func ValidateRaw(args []string) error {
 	for _, arg := range args {
+		for _, name := range []string{"--api-key", "--key", "--token", "--authorization"} {
+			if arg == name || strings.HasPrefix(arg, name+"=") {
+				return fmt.Errorf("inline API key arguments are not supported; use ASKDODO_API_KEY or --api-key-file")
+			}
+		}
 		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee=", "--version="} {
 			if strings.HasPrefix(arg, flag) {
 				return fmt.Errorf("%s does not take a value", strings.TrimSuffix(flag, "="))
