@@ -24,6 +24,8 @@ type Invocation struct {
 	CatalogFileSet                               bool
 	Quote                                        *video.Request
 	APIKeyFile                                   string
+	Generate                                     *GenerateOptions
+	Job                                          *JobOptions
 }
 
 type Handler func(context.Context, Invocation) error
@@ -32,7 +34,7 @@ type Handler func(context.Context, Invocation) error
 func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command {
 	root := &cli.Command{
 		Name:                      "askdodo",
-		Usage:                     "AskDodo model discovery, estimates, and authorized video quotes",
+		Usage:                     "AskDodo model discovery, estimates, and authorized video operations",
 		Version:                   version,
 		HideVersion:               true,
 		HideHelpCommand:           true,
@@ -46,9 +48,10 @@ func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command
 			pricingCommand("price", "Estimate one model", handler),
 			pricingCommand("compare", "Compare alternatives at the same workload", handler),
 			videoCommand(handler),
+			jobsCommand(handler),
 		},
 		Action: func(context.Context, *cli.Command) error {
-			return fmt.Errorf("choose models, privacy, price, compare, or video quote")
+			return fmt.Errorf("choose models, privacy, price, compare, video, or jobs")
 		},
 	}
 	configure(root)

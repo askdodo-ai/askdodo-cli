@@ -194,7 +194,7 @@ func ValidateRaw(args []string) error {
 				return fmt.Errorf("inline API key arguments are not supported; use ASKDODO_API_KEY or --api-key-file")
 			}
 		}
-		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee=", "--version="} {
+		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee=", "--version=", "--execute=", "--accept-price-change=", "--prompt-stdin="} {
 			if strings.HasPrefix(arg, flag) {
 				return fmt.Errorf("%s does not take a value", strings.TrimSuffix(flag, "="))
 			}

@@ -14,34 +14,38 @@ import (
 
 func videoCommand(handler Handler) *cli.Command {
 	return &cli.Command{
-		Name:  "video",
-		Usage: "Authorized video operations (quotes only; no generation)",
-		Commands: []*cli.Command{{
-			Name:      "quote",
-			Usage:     "Request one free authorized API quote without submitting a job",
-			ArgsUsage: "MODEL",
-			Flags: []cli.Flag{
-				&cli.IntFlag{Name: "seconds", Value: 5, OnlyOnce: true, Config: cli.IntegerConfig{Base: 10}, Usage: "Exact duration in seconds (1..60)"},
-				&cli.StringFlag{Name: "resolution", Value: "720p"},
-				&cli.StringFlag{Name: "input", Value: "text", Usage: "Input mode (text only)", Validator: func(value string) error { return enum(value, "text") }},
-				budgetFlag(),
-				&cli.StringFlag{Name: "api-key-file", Usage: "Private raw API key file; conflicts with ASKDODO_API_KEY"},
-			},
-			Action: func(ctx context.Context, command *cli.Command) error {
-				inv, err := quoteInvocation(command)
-				if err != nil {
-					return err
-				}
-				return handler(ctx, inv)
-			},
-		}},
-		Action: func(context.Context, *cli.Command) error { return fmt.Errorf("choose video quote") },
+		Name:     "video",
+		Usage:    "Video quotes and explicitly authorized generation",
+		Commands: []*cli.Command{quoteCommand(handler), generateCommand(handler)},
+		Action:   func(context.Context, *cli.Command) error { return fmt.Errorf("choose video quote or video generate") },
+	}
+}
+
+func quoteCommand(handler Handler) *cli.Command {
+	return &cli.Command{
+		Name:      "quote",
+		Usage:     "Request one free authorized API quote without submitting a job",
+		ArgsUsage: "MODEL",
+		Flags: []cli.Flag{
+			&cli.IntFlag{Name: "seconds", Value: 5, OnlyOnce: true, Config: cli.IntegerConfig{Base: 10}, Usage: "Exact duration in seconds (1..60)"},
+			&cli.StringFlag{Name: "resolution", Value: "720p"},
+			&cli.StringFlag{Name: "input", Value: "text", Usage: "Input mode (text only)", Validator: func(value string) error { return enum(value, "text") }},
+			budgetFlag(),
+			&cli.StringFlag{Name: "api-key-file", Usage: "Private raw API key file; conflicts with ASKDODO_API_KEY"},
+		},
+		Action: func(ctx context.Context, command *cli.Command) error {
+			inv, err := quoteInvocation(command)
+			if err != nil {
+				return err
+			}
+			return handler(ctx, inv)
+		},
 	}
 }
 
 func quoteInvocation(command *cli.Command) (Invocation, error) {
 	if command.Args().Len() != 1 {
-		return Invocation{}, fmt.Errorf("video quote requires exactly one model ID")
+		return Invocation{}, fmt.Errorf("video %s requires exactly one model ID", command.Name)
 	}
 	for _, flag := range []string{"catalog-file", "catalog-source", "catalog-fetched-at"} {
 		if command.IsSet(flag) {
