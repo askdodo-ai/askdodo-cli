@@ -15,7 +15,7 @@ import (
 )
 
 // Version can be supplied at build time without adding runtime configuration.
-var Version = "0.1.0"
+var Version = "0.2.0-dev"
 
 type commandError struct {
 	code          int
@@ -66,6 +66,9 @@ func handleError(stderr io.Writer, err error) int {
 }
 
 func execute(ctx context.Context, inv commands.Invocation, stdout io.Writer) (int, error) {
+	if inv.Quote != nil {
+		return executeQuote(ctx, inv, stdout)
+	}
 	rows, metadata, err := catalog.Load(ctx, inv.Options.Type, inv.CatalogFile, inv.CatalogSource, inv.CatalogFetchedAt)
 	if err != nil {
 		var inputErr *catalog.InputError

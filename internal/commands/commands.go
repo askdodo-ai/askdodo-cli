@@ -9,6 +9,7 @@ import (
 	"io"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
+	"github.com/askdodo-ai/askdodo-cli/internal/video"
 	"github.com/urfave/cli/v3"
 )
 
@@ -21,6 +22,8 @@ type Invocation struct {
 	JSON                                         bool
 	CatalogFile, CatalogSource, CatalogFetchedAt string
 	CatalogFileSet                               bool
+	Quote                                        *video.Request
+	APIKeyFile                                   string
 }
 
 type Handler func(context.Context, Invocation) error
@@ -29,7 +32,7 @@ type Handler func(context.Context, Invocation) error
 func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command {
 	root := &cli.Command{
 		Name:                      "askdodo",
-		Usage:                     "Read-only AskDodo public model discovery and estimates",
+		Usage:                     "AskDodo model discovery, estimates, and authorized video quotes",
 		Version:                   version,
 		HideVersion:               true,
 		HideHelpCommand:           true,
@@ -42,9 +45,10 @@ func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command
 			privacyCommand(handler),
 			pricingCommand("price", "Estimate one model", handler),
 			pricingCommand("compare", "Compare alternatives at the same workload", handler),
+			videoCommand(handler),
 		},
 		Action: func(context.Context, *cli.Command) error {
-			return fmt.Errorf("choose models, privacy, price, or compare")
+			return fmt.Errorf("choose models, privacy, price, compare, or video quote")
 		},
 	}
 	configure(root)
