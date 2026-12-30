@@ -1,0 +1,135 @@
+# AskDodo CLI
+
+Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.1 reads the public model catalog without an API key. It estimates costs without submitting jobs or spending credits.
+
+For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
+
+```sh
+askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
+  --seconds 5 --resolution 720p --aspect-ratio 16:9 --audio on \
+  --clips 10 --budget-usd 10
+```
+
+A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.10 for the standard route and $9.30 for Flash. Only Flash fits that budget. These are alternative workloads, not a combined purchase. Run the command for current catalog estimates and check the [official video price table](https://askdodo.com/askdodo-api/pricing/video/). This historical example does not compare quality, speed, or success rates.
+
+## Install from a local checkout
+
+Requires Python 3.9 or later. Run from the root of this checkout.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/askdodo --help
+```
+
+Activate the environment to use the commands below.
+
+```sh
+. .venv/bin/activate
+```
+
+The CLI uses Python's standard library at runtime. This installation builds the local checkout. It does not assume a published PyPI or npm package. Building may require pip to obtain the build dependencies declared in `pyproject.toml`.
+
+## Find an exact model route
+
+```sh
+askdodo models --type video --search seedance
+askdodo models --type text --search deepseek
+askdodo models show seedance-2-5-u
+askdodo models show deepseek-v4-1-flash-tee-p
+```
+
+Discovery covers text and video APIs. `models show` detects the type automatically. `--type text` or `--type video` can narrow it. A video ID can have multiple configurations. Inspect its capability, input kind, resolution, supported durations, audio, and reference requirements before estimating it.
+
+## Estimate one workload or compare alternatives
+
+```sh
+askdodo price video seedance-2-5-flash-u --seconds 10
+askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
+  --seconds 5 --seconds 10 --clips 10 --budget-usd 10
+
+askdodo price text deepseek-v4-1-flash-u-p \
+  --input-tokens 1000 --output-tokens 500 --requests 20
+askdodo compare text deepseek-v4-1-flash deepseek-v4-1-flash-u-p \
+  deepseek-v4-1-flash-tee-p --input-tokens 1000 --output-tokens 500 \
+  --requests 20 --require-zdr --require-tee
+```
+
+Video defaults are 5 seconds, 720p, 16:9, sound on, and one clip. This version always estimates text-to-video (`t2v`) with text input, no references, and no extras. Each repeated `--seconds` value is an independent workload. Budget checks apply within each duration group. Every group needs a qualifying candidate for exit code 0. Groups and alternative models are not added together.
+
+Video estimates use an exact catalog duration and configuration. The CLI does not interpolate prices or multiply a shorter tier to invent a longer one. Ambiguous configurations, missing prices, unknown reference requirements, or conditions requiring an authorized quote produce `quote_required` with no invented amount. Explicitly unsupported conditions produce `unsupported`. Nondefault settings may need an authorized quote even when the model supports them. The CLI reports that requirement without requesting the quote.
+
+Text estimates require explicit input and output token counts **per request**. `--requests` defaults to one. Input and output prices are calculated separately using decimal arithmetic. Missing context-window or output-capacity declarations prevent a complete estimate, even when prices are present. Estimates assume uncached tokens and exclude external tool charges. Models can differ in version and content policy. A lower estimate alone does not make them interchangeable.
+
+All amounts are API catalog estimates in USD, not Studio prices, locked quotes, final bills, or spending limits. Retries and additional generations increase the workload. Output identifies the source, observation time, conditions, and any available catalog or price revision.
+
+## Check declared privacy conditions
+
+```sh
+askdodo privacy deepseek-v4-1-flash-u-p --require-zdr --json
+askdodo privacy deepseek-v4-1-flash-tee-p --require-zdr --require-tee
+```
+
+Privacy checks inspect the **exact text API route's catalog declarations**. Zero data retention (ZDR) and trusted execution environment (TEE) are separate fields. Missing fields remain unknown. Route suffixes are not evidence. A route must explicitly satisfy each requested condition to qualify. Comparisons retain excluded routes and their reasons.
+
+These declarations do not verify an inference provider's operation or prove end-to-end encryption. Inference input/output, uploaded files, external tools, and account records can have different retention conditions. Consult the [AskDodo privacy explanation](https://askdodo.com/private-ai-api/) for the relevant service and scope.
+
+The CLI performs anonymous HTTPS GET requests to the fixed public [text](https://gateway.askdodo.com/v1/api-models?type=text) and [video](https://gateway.askdodo.com/v1/api-models?type=video) catalog endpoints. It does not read API keys, upload prompts or media, request authorized quotes, or submit paid generation jobs. The catalog server still receives normal connection metadata. There is no automatic fallback to cached prices.
+
+## Script the result
+
+Add `--json` to any command for machine-readable output. Global options may appear before or after the subcommand.
+
+```sh
+askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
+  --seconds 5 --clips 10 --budget-usd 10 --json > comparison.json
+```
+
+JSON output uses `schema_version: 1`. USD amounts are decimal strings, never binary floating-point values. Inspect `complete`, each result's `status`, and the exit code before acting on the data. Estimates report `submitted: false`.
+
+A partial comparison preserves successful rows, explains unsuccessful rows, sets `complete: false`, and exits with code 3. It does not claim to find the cheapest qualifying route when some candidates are unknown. When no result can be produced, stdout is empty and stderr contains one JSON error with `code`, `message`, and `hint`. Argument errors also use stderr. Diagnostics do not mix with JSON on stdout.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Complete result with a qualifying candidate in every workload group. |
+| `2` | Invalid command or arguments. |
+| `3` | Missing or ambiguous catalog information, or a partial result. |
+| `4` | Complete evaluation finds a workload group with no qualifying candidate. |
+| `5` | Network failure or invalid catalog structure. |
+
+Unknown information takes precedence over a definitive rejection. A partial comparison exits 3 even if none of its known rows qualifies. A price over budget is still shown. The budget does not authorize a purchase.
+
+## Use an explicit offline snapshot
+
+```sh
+askdodo price video seedance-2-5-flash-u --seconds 5 \
+  --catalog-file /path/to/video-catalog.json --json
+```
+
+A snapshot records its provenance and original observation time.
+
+```json
+{
+  "source": "https://gateway.askdodo.com/v1/api-models?type=video",
+  "fetched_at": "2026-12-30T11:34:27Z",
+  "data": []
+}
+```
+
+Populate `data` with unmodified catalog row objects. The empty array above only illustrates the envelope. Keep rows from one catalog type in each file. The CLI also accepts a bare array of rows or an object with `data` but no provenance when both provenance options are supplied.
+
+```sh
+askdodo models --type video --catalog-file /path/to/raw-video.json \
+  --catalog-source 'https://gateway.askdodo.com/v1/api-models?type=video' \
+  --catalog-fetched-at '2026-12-30T11:34:27Z'
+```
+
+The dated research excerpt format with `source`, `observed_utc`, and `selected` is also supported. Text `selected` entries are rows. Video `selected` entries contain a `matched` array of rows. An excerpt only covers the included configurations, regardless of its original `rows` count. It cannot establish catalog-wide availability or the cheapest route overall.
+
+Offline mode does not fetch a replacement catalog. Output preserves the snapshot's original time, so an old snapshot remains historical. A missing file, absent provenance, or malformed data produces an explicit error.
+
+## Scope and attribution
+
+Version 0.1 supports model discovery, video and text cost estimation, and declared text-route privacy checks. Image/audio pricing, authenticated quotes, generation, job recovery, and downloads are outside this version.
+
+Calculation and catalog interpretation adapt material from [Askdodo Skills](https://github.com/askdodo-ai/askdodo-skills/tree/314dcbc491d15cd8caf3cddf0aa007f18a7ad3db). See [third-party notices](THIRD_PARTY_NOTICES.md) for the source paths and retained MIT notice. That notice applies to the reused material and does not grant an open-source license to the whole CLI project.
