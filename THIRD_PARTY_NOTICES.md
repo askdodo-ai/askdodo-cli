@@ -1,7 +1,7 @@
 # Third-party notices
 
 The catalog interpretation, privacy checks, and pricing logic in
-`src/askdodo_cli/domain.py` adapt the following Askdodo Skills scripts at
+`internal/catalog/` adapt the following Askdodo Skills scripts at
 [commit 314dcbc491d15cd8caf3cddf0aa007f18a7ad3db](https://github.com/askdodo-ai/askdodo-skills/tree/314dcbc491d15cd8caf3cddf0aa007f18a7ad3db),
 reviewed on December 30, 2026.
 
@@ -21,6 +21,36 @@ entire CLI project or to unrelated material in the examples repository.
 MIT License
 
 Copyright (c) 2026 Askdodo contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## urfave/cli
+
+The Go command parser uses [urfave/cli v3.6.1](https://github.com/urfave/cli/tree/v3.6.1).
+The following license is reproduced from that version's `LICENSE` in the Go
+module cache, checked on December 30, 2026.
+
+```text
+MIT License
+
+Copyright (c) 2023 urfave/cli maintainers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

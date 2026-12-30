@@ -1,0 +1,37 @@
+version: 2
+project_name: askdodo
+
+dist: '{{ if index .Env "ASKDODO_DIST" }}{{ .Env.ASKDODO_DIST }}{{ else }}dist{{ end }}'
+
+builds:
+  - id: askdodo
+    main: ./cmd/askdodo
+    binary: askdodo
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - '-s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }}'
+    mod_timestamp: '{{ .CommitTimestamp }}'
+
+archives:
+  - id: askdodo
+    ids: [askdodo]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    files:
+      - README.md
+      - CONTRIBUTING.md
+      - THIRD_PARTY_NOTICES.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+release:
+  disable: true

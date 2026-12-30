@@ -14,21 +14,21 @@ A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.1
 
 ## Install from a local checkout
 
-Requires Python 3.9 or later. Run from the root of this checkout.
+Requires Go 1.26 or later to build. Run from the root of this checkout.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install .
-.venv/bin/askdodo --help
+mkdir -p dist
+go build -trimpath -o ./dist/askdodo ./cmd/askdodo
+./dist/askdodo --help
 ```
 
-Activate the environment to use the commands below.
+Put the executable in a directory on your `PATH` to use `askdodo` directly. You can also install this local checkout into Go's configured binary directory.
 
 ```sh
-. .venv/bin/activate
+go install ./cmd/askdodo
 ```
 
-The CLI uses Python's standard library at runtime. This installation builds the local checkout. It does not assume a published PyPI or npm package. Building may require pip to obtain the build dependencies declared in `pyproject.toml`.
+The built executable needs no Python or Go runtime. Building downloads the Go dependencies declared in `go.mod` when they are not already cached. These commands use the local checkout and do not assume a published release or package.
 
 ## Find an exact model route
 
@@ -59,7 +59,7 @@ Video defaults are 5 seconds, 720p, 16:9, sound on, and one clip. This version a
 
 Video estimates use an exact catalog duration and configuration. The CLI does not interpolate prices or multiply a shorter tier to invent a longer one. Ambiguous configurations, missing prices, unknown reference requirements, or conditions requiring an authorized quote produce `quote_required` with no invented amount. Explicitly unsupported conditions produce `unsupported`. Nondefault settings may need an authorized quote even when the model supports them. The CLI reports that requirement without requesting the quote.
 
-Text estimates require explicit input and output token counts **per request**. `--requests` defaults to one. Input and output prices are calculated separately using decimal arithmetic. Missing context-window or output-capacity declarations prevent a complete estimate, even when prices are present. Estimates assume uncached tokens and exclude external tool charges. Models can differ in version and content policy. A lower estimate alone does not make them interchangeable.
+Text estimates require explicit input and output token counts **per request**. `--requests` defaults to one. Input and output prices are calculated separately using exact decimal arithmetic. Missing context-window or output-capacity declarations prevent a complete estimate, even when prices are present. Estimates assume uncached tokens and exclude external tool charges. Models can differ in version and content policy. A lower estimate alone does not make them interchangeable.
 
 All amounts are API catalog estimates in USD, not Studio prices, locked quotes, final bills, or spending limits. Retries and additional generations increase the workload. Output identifies the source, observation time, conditions, and any available catalog or price revision.
 
@@ -131,5 +131,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 ## Scope and attribution
 
 Version 0.1 supports model discovery, video and text cost estimation, and declared text-route privacy checks. Image/audio pricing, authenticated quotes, generation, job recovery, and downloads are outside this version.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
 Calculation and catalog interpretation adapt material from [Askdodo Skills](https://github.com/askdodo-ai/askdodo-skills/tree/314dcbc491d15cd8caf3cddf0aa007f18a7ad3db). See [third-party notices](THIRD_PARTY_NOTICES.md) for the source paths and retained MIT notice. That notice applies to the reused material and does not grant an open-source license to the whole CLI project.
