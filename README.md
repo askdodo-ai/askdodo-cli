@@ -14,21 +14,21 @@ A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.1
 
 ## Install from a local checkout
 
-Requires Go 1.26 or later to build. Run from the root of this checkout.
+Requires Go 1.22 or later, with the Go 1.26.7 toolchain recommended for builds. Run from the root of this checkout.
 
 ```sh
 mkdir -p dist
-go build -trimpath -o ./dist/askdodo ./cmd/askdodo
+GOTOOLCHAIN=go1.26.7 go build -trimpath -o ./dist/askdodo ./cmd/askdodo
 ./dist/askdodo --help
 ```
 
 Put the executable in a directory on your `PATH` to use `askdodo` directly. You can also install this local checkout into Go's configured binary directory.
 
 ```sh
-go install ./cmd/askdodo
+GOTOOLCHAIN=go1.26.7 go install ./cmd/askdodo
 ```
 
-The built executable needs no Python or Go runtime. Building downloads the Go dependencies declared in `go.mod` when they are not already cached. These commands use the local checkout and do not assume a published release or package.
+The built executable needs no Python or Go runtime. Building downloads the selected Go toolchain and dependencies declared in `go.mod` when they are not already cached. These commands use the local checkout and do not assume a published release or package.
 
 ## Find an exact model route
 

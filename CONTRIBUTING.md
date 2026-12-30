@@ -1,6 +1,6 @@
 # Working on AskDodo CLI
 
-Use Go 1.26 or later. The package layout follows the entry-point and internal
+The module supports Go 1.22 or later and selects the Go 1.26.7 build toolchain. The package layout follows the entry-point and internal
 package separation used by the [official OpenAI CLI](https://github.com/openai/openai-cli).
 AskDodo implements its own read-only command set and catalog rules.
 
@@ -21,8 +21,8 @@ results, and exit codes. Keep external terminal text free of control characters.
 
 ```sh
 mkdir -p dist
-go build -trimpath -o ./dist/askdodo ./cmd/askdodo
-go vet ./...
+GOTOOLCHAIN=go1.26.7 go build -trimpath -o ./dist/askdodo ./cmd/askdodo
+GOTOOLCHAIN=go1.26.7 go vet ./...
 ./dist/askdodo --help
 ```
 
@@ -44,7 +44,7 @@ With GoReleaser v2 installed, validate and package locally.
 
 ```sh
 goreleaser check
-ASKDODO_DIST="$(mktemp -d)" \
+GOTOOLCHAIN=go1.26.7 ASKDODO_DIST="$(mktemp -d)" \
   goreleaser release --snapshot --skip=publish --clean
 ```
 
