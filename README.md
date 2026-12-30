@@ -167,9 +167,13 @@ and invalid quote responses exit 5. A successful quote remains
 usable when the catalog cannot provide a like-for-like comparison. That
 comparison is explicitly marked `not_comparable` rather than treating a catalog
 estimate as an authorized quote. JSON uses `kind: "video_quote"`, a `quoted`
-result, and `price_locked: false`. The separate `comparison` reports `matched`,
-`different`, or `not_comparable`, with a USD difference only when an exact
-catalog comparison is available. A difference does not authorize generation.
+result, `submitted: false`, and `price_locked: false`. The separate
+`comparison.status` remains `not_comparable` because the quote response does
+not identify its route or default settings. It may include
+`catalog_default_estimate_usd` and `diagnostic_quote_minus_default_usd` for
+review, with the catalog defaults stated separately. Equal amounts do not
+prove equal conditions, and `quote_minus_catalog_usd` remains null. A difference
+does not authorize generation.
 
 ## Script the result
 
