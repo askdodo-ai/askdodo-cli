@@ -27,9 +27,19 @@ func loadSnapshot(path, source, fetchedAt string) ([]Object, map[string]any, err
 		return nil, nil, err
 	}
 	metadata, _ := document.(map[string]any)
+	if value, exists := metadata["source"]; exists && value != nil {
+		if _, ok := value.(string); !ok {
+			return nil, nil, fmt.Errorf("snapshot source must be a string")
+		}
+	}
 	originalSource, _ := metadata["source"].(string)
 	var originalTime string
 	for _, key := range []string{"fetched_at", "observed_utc", "fetched_utc"} {
+		if value, exists := metadata[key]; exists && value != nil {
+			if _, ok := value.(string); !ok {
+				return nil, nil, fmt.Errorf("snapshot timestamp must be a string")
+			}
+		}
 		if value, ok := metadata[key].(string); ok && value != "" {
 			originalTime = value
 			break

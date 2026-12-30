@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"unicode/utf8"
 )
 
 const maxCatalogBytes = 16 * 1024 * 1024
@@ -29,6 +30,9 @@ func Load(ctx context.Context, modelType, path, source, fetchedAt string) ([]Obj
 }
 
 func decodeCatalog(raw []byte) (any, error) {
+	if !utf8.Valid(raw) {
+		return nil, fmt.Errorf("catalog is not valid UTF-8 JSON")
+	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	var document any
