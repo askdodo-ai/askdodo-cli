@@ -126,7 +126,7 @@ job, reserve a price, or spend generation credits.
 The command supports text input only, with `--input text`, 5 seconds, and 720p
 as defaults. `--seconds` accepts one integer from 1 to 60. The request contains
 only `model`, `resolution`, `duration`, and `input`. Prompt text, audio settings,
-aspect ratio, reference-media URLs, clip batches, and generation are not accepted.
+aspect ratio, reference-media URLs, clip batches, and generation are not accepted by this CLI command.
 A public catalog estimate and an authorized quote answer different questions.
 The quote is the API's current response for those four fields and cannot establish
 a price for options absent from the quote request. A budget checks that quote
