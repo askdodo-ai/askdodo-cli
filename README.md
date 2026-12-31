@@ -6,6 +6,8 @@ The `models`, `privacy`, `price`, and `compare` commands need no API key and do 
 
 The published release is **v0.4.0**. Chat, image, and speech commands default to public-catalog previews without credentials or private-input uploads. Video generation defaults to a free authorized quote. Paid execution always requires explicit authorization.
 
+Source development **v0.5.0-dev** adds explicit usage and receipt reads. Those commands are not included in the v0.4.0 downloads and are never run automatically after inference.
+
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
 ```sh
@@ -140,7 +142,8 @@ authorization failure produces an error, never a substitute catalog quote.
 ### Choose a credential source
 
 Credentials are used by video quotes and video-generation previews, paid
-submissions, status retrieval, and download retrieval. Chat, image, and speech previews do not read credentials. `jobs list` and the four anonymous catalog
+submissions, status retrieval, download retrieval, and explicitly invoked usage
+reads in source development. Chat, image, and speech previews do not read credentials. `jobs list` and the four anonymous catalog
 commands do not read credentials. Set a nonempty `ASKDODO_API_KEY` in your process
 environment, or keep a raw API key in a private file. File contents
 must be the key itself, not JSON or a shell assignment. Avoid putting a key
@@ -402,6 +405,81 @@ A partial comparison preserves successful rows, explains unsuccessful rows, sets
 | `5` | Service, network, local-record, download, or output failure. |
 
 Unknown information takes precedence over a definitive rejection. A partial comparison exits 3 even if none of its known rows qualifies. A price over budget is still shown. The budget does not authorize a purchase.
+
+## Development version only — usage and receipts
+
+This section requires a local **v0.5.0-dev** build. `usage list`, `usage show`,
+and `usage summary` read existing records for the calling API key. They require
+a configured credential source but do not submit inference, change account
+limits, or fetch your balance. Catalog previews and completed inference requests
+do not trigger these reads automatically.
+
+```sh
+./dist/askdodo usage list --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z \
+  --model chatterbox-hd --type AUDIO --limit 20 --json
+./dist/askdodo usage show REQUEST_UUID --estimate-usd 0.01 --budget-usd 0.02 --json
+./dist/askdodo usage summary --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z \
+  --type AUDIO --json
+```
+
+Replace the example dates with your intended window and `REQUEST_UUID` with the
+gateway's request UUID. All three commands accept `--api-key-file` and `--json`,
+and reject offline catalog options. Results cover this key's records, not every
+request on the account or records associated with another key.
+
+### Fixed windows and one-page listing
+
+`--from` and `--to` accept ISO 8601 timestamps with a timezone. Bounds are
+normalized to UTC, with `from` inclusive and `to` exclusive. If omitted, `to` is
+frozen to the command's current UTC time and `from` defaults to seven days before
+that upper bound. A window must be positive and no longer than 90 days. Output
+includes the exact frozen bounds so you can reuse them.
+
+Optional selectors are an exact `--model`, `--type` (`TEXT`, `IMAGE`, `VIDEO`,
+`AUDIO`, `EMBEDDING`, or `DECISION`), and `--status` (`RUNNING`, `COMPLETED`,
+`FAILED`, or `STOPPED`). `usage list` fetches one page, with `--limit` from 1 to
+100, defaulting to 20. It does not traverse every page automatically.
+
+JSON includes an opaque `next_cursor` when more records exist. To continue,
+pass it with `--cursor` and repeat the original explicit `--from`, `--to`, and
+selectors. Treat cursors as opaque private metadata. The human-readable renderer
+does not print them or request URLs. One page cannot establish the total spend
+for the window. `usage summary` provides the service's window aggregates and
+retains UTC daily, monthly, and model breakdowns in JSON.
+
+### Read a settlement, not an estimate
+
+`usage show` separates request status from billing status. A `COMPLETED` request
+can still have pending settlement. A failed request does not by itself establish
+that nothing was charged or that a refund is complete. Charged, refunded, net,
+and still-held amounts are separate observations. Money remains in decimal USD
+strings with the source microUSD amounts preserved where available. Missing
+amounts stay unknown rather than becoming zero.
+
+A confirmed receipt requires `SETTLED` plus a complete, nonempty ledger with
+known amounts. Pending settlement, an empty ledger, or missing monetary fields
+produce an incomplete result and exit 3. They do not prove the request was free.
+A settled, complete receipt exits 0, or 4 when its known net amount exceeds an
+explicit `--budget-usd`. `--estimate-usd` and `--budget-usd` are optional reference
+amounts for separate comparisons with the observed net amount. They neither
+change the bill nor impose a spending limit. Network, authorization, or malformed
+service responses exit 5. Invalid options exit 2.
+
+### Gateway references and privacy
+
+Chat and speech results can include `billing_request_id` and a suggested
+`billing_show_command`. These come only from one valid UUID in the gateway's
+`x-request-id` response header. The provider's JSON chat `id` remains separate. For images and videos, use the confirmed server image-job or video-queue UUID for `usage show`; a local recovery ID cannot establish a charge.
+Missing, repeated, merged, or malformed header values do not produce a guessed
+billing ID. A safe gateway reference can survive a response-parsing or output
+failure, but it is only a lookup pointer, not proof of a charge or settlement.
+`billing_checked: false` means the CLI has not queried the bill.
+
+Usage output excludes prompts, generated content, credentials, raw upstream
+bodies, and key identifiers. Request UUIDs, usage counts, amounts, and pagination
+cursors are still private operational metadata. Keep receipt output local or
+share only the fields you intend. A missing record may reflect the selected key,
+time window, or reporting state. It is not a reason to replay a paid request.
 
 ## Use an explicit offline snapshot
 

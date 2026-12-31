@@ -17,6 +17,8 @@ AskDodo implements its own catalog, quoting, and explicitly authorized video-job
 | `internal/chat` | Text-route estimates and one non-streaming authorized completion. |
 | `internal/image` | Exact-row image estimates, explicit submission, and recovery. |
 | `internal/speech` | Code-point TTS estimates and verified private audio-file delivery. |
+| `internal/requestid` | One strict, shared parser for safe gateway response UUIDs. |
+| `internal/billing` | Explicit current-key usage reads and exact ledger reconciliation. |
 
 Keep network access separate from calculations and presentation. Preserve missing
 values as unknown. Use exact decimal calculations for money and decimal strings
@@ -114,6 +116,31 @@ Use the README's credential-free preview examples for manual checks. Invalid
 voice/format, mixed input sources, budget rejection, existing output files, and
 malformed IDs must produce safe diagnostics without input or key echoes. Paid
 network execution is separate from these checks and needs explicit authorization.
+
+## Development usage and receipt reads
+
+The public release remains `v0.4.0`. Source `0.5.0-dev` adds explicit `usage list`,
+`usage show`, and `usage summary`. Keep their authenticated read path separate
+from previews and inference. A request result may suggest a `usage show` command
+but must not run it or claim billing has been checked automatically.
+
+Gateway references come only from an unambiguous valid UUID in `x-request-id`.
+Use `internal/requestid` for chat and speech so duplicates, merged values,
+whitespace, and header injection cannot cause the parsers to drift. Preserve a
+safe reference through decoding failures without recording raw responses or
+private input. Keep a provider's JSON `id` separate from the gateway UUID.
+
+Freeze UTC bounds once, preserve exact selectors across cursor pages, and fetch
+one list page per command. Billing state is independent from request state.
+Reconcile charged and refunded ledger entries with exact integer microUSD and
+show held values separately. Missing values remain unknown. Empty or incomplete
+ledgers must not establish a free request or a complete receipt. Budget and
+estimate comparisons are retrospective references, never spending limits.
+
+Credential-free checks can cover argument validation, pure header parsing, and
+local response inspection without a network transport. Read real usage only with
+separate authorization. Do not expose key IDs, response bodies, prompts, generated
+content, cursors in human diagnostics, or account data unrelated to the query.
 
 ## Local archives
 
