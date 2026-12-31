@@ -4,6 +4,12 @@ import "strings"
 
 func renderBatch(payload map[string]any) string {
 	lines := []string{"Batch · " + label(payload["phase"])}
+	if history := object(payload["submission_summary"]); len(history) > 0 {
+		lines = append(lines, "Recorded batch history  attempted "+label(history["attempted_count"])+" · submitted "+label(history["submitted_count"])+" · uncertain "+label(history["uncertain_count"])+" · clearly unsubmitted "+label(history["not_submitted_count"]))
+	}
+	if payload["attempted_count"] != nil {
+		lines = append(lines, "This invocation  attempted "+label(payload["attempted_count"])+" · submitted "+label(payload["submitted_count"])+" · uncertain "+label(payload["uncertain_count"]))
+	}
 	totals := object(payload["totals"])
 	if len(totals) > 0 {
 		lines = append(lines, "Estimated total USD  "+label(totals["estimated_usd"])+" · allocated item budgets USD "+label(totals["allocated_budget_usd"])+" · total budget USD "+label(totals["budget_usd"]))

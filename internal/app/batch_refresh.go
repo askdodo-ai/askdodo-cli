@@ -41,7 +41,13 @@ func applyBatchAttempts(payload map[string]any, store *batchpkg.Store, prepared 
 		}
 		result, err := store.ReadResult(entry.ID)
 		if err != nil {
-			if entry.Status == "unknown" || entry.Status == "submitting" {
+			if entry.Status == "completed" || entry.Status == "submitted" {
+				attempted++
+				submitted++
+			} else if entry.Status == "failed" {
+				attempted++
+				unknown++
+			} else if entry.Status == "unknown" || entry.Status == "submitting" {
 				unknown++
 			} else {
 				unsubmitted++
