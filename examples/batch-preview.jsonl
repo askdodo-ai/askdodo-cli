@@ -1,0 +1,2 @@
+{"id":"chat-estimate","kind":"chat","model":"deepseek-v4-1-flash-u-p","input_tokens":3000,"max_tokens":96,"budget_usd":"0.003"}
+{"id":"image-estimate","kind":"image","model":"chroma-u-p","resolution":"1K","budget_usd":"0.025"}

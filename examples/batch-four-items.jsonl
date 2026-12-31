@@ -1,0 +1,4 @@
+{"id":"chat-1","kind":"chat","model":"deepseek-v4-1-flash-u-p","prompt_file":"inputs/chat.txt","max_tokens":96,"input_tokens":3000,"budget_usd":"0.003","output":"outputs/chat-result.txt"}
+{"id":"image-1","kind":"image","model":"chroma-u-p","resolution":"1K","prompt_file":"inputs/image.txt","budget_usd":"0.025","output":"outputs/teapot.png"}
+{"id":"speech-1","kind":"speech","model":"chatterbox-hd","voice":"Aurora","format":"wav","prompt_file":"inputs/speech.txt","budget_usd":"0.005","output":"outputs/narration.wav"}
+{"id":"video-1","kind":"video","model":"seedance-2-5-flash-u","resolution":"720p","seconds":5,"prompt_file":"inputs/video.txt","budget_usd":"1","output":"outputs/coast.mp4"}
