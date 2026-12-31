@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
+	"github.com/askdodo-ai/askdodo-cli/internal/config"
 	"github.com/urfave/cli/v3"
 )
 
@@ -80,14 +81,22 @@ func modalityFlags(kind string) []cli.Flag {
 
 func modalityAction(kind string, handler Handler) cli.ActionFunc {
 	return func(ctx context.Context, cmd *cli.Command) error {
-		if cmd.Args().Len() != 1 || cmd.Args().First() == "" {
+		if cmd.Args().Len() > 1 {
 			return fmt.Errorf("provide exactly one model ID")
+		}
+		model := cmd.Args().First()
+		if model == "" {
+			configured, err := config.DefaultModel(map[string]string{"chat": "text", "image": "image", "speech": "audio"}[kind])
+			if err != nil || configured == "" {
+				return fmt.Errorf("provide a model ID or configure the corresponding safe model default")
+			}
+			model = configured
 		}
 		if err := rejectOffline(cmd); err != nil {
 			return err
 		}
 		opts := ModalityOptions{
-			Kind: kind, Model: cmd.Args().First(), PromptFile: cmd.String("prompt-file"), PromptStdin: cmd.Bool("prompt-stdin"),
+			Kind: kind, Model: model, PromptFile: cmd.String("prompt-file"), PromptStdin: cmd.Bool("prompt-stdin"),
 			Execute: cmd.Bool("execute"), AcceptPriceChange: cmd.Bool("accept-price-change"),
 			Resolution: cmd.String("resolution"), Voice: cmd.String("voice"), Format: cmd.String("format"), Output: cmd.String("output"), JobsDir: cmd.String("jobs-dir"),
 			MaxTokens: cmd.Int("max-tokens"), RequireZDR: cmd.Bool("require-zdr"), RequireTEE: cmd.Bool("require-tee"),

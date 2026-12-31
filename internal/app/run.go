@@ -64,6 +64,21 @@ func handleError(stderr io.Writer, err error) int {
 }
 
 func execute(ctx context.Context, inv commands.Invocation, stdout io.Writer) (int, error) {
+	if inv.Batch != nil {
+		return executeBatch(ctx, inv, stdout)
+	}
+	if inv.Config != nil {
+		return executeConfig(ctx, inv, stdout)
+	}
+	if inv.Doctor != nil {
+		return executeDoctor(ctx, inv, stdout)
+	}
+	if inv.Completion != nil {
+		return executeCompletion(ctx, inv, stdout)
+	}
+	if inv.MediaInput != nil {
+		return executeMediaCatalog(ctx, inv, stdout)
+	}
 	if inv.Usage != nil {
 		return executeUsage(ctx, inv, stdout)
 	}

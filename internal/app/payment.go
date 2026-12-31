@@ -72,6 +72,10 @@ func confirmPayment(ctx context.Context, payload map[string]any, expires time.Ti
 }
 
 func confirmPaidSummary(ctx context.Context, summary string, expires time.Time) (bool, error) {
+	return confirmPaidSummaryCount(ctx, summary, expires, 1)
+}
+
+func confirmPaidSummaryCount(ctx context.Context, summary string, expires time.Time, count int) (bool, error) {
 	path := "/dev/tty"
 	if runtime.GOOS == "windows" {
 		path = "CONIN$"
@@ -94,7 +98,11 @@ func confirmPaidSummary(ctx context.Context, summary string, expires time.Time) 
 		defer console.Close()
 		writer = console
 	}
-	_, err = fmt.Fprintf(writer, "%s\nThe estimate is not locked. This check is not a server-enforced spending cap; the final charge may change.\nType PAY to authorize one paid request (estimate expires in %d seconds): ", summary, max(0, int(time.Until(expires).Seconds())))
+	authorization := "one paid request"
+	if count > 1 {
+		authorization = fmt.Sprintf("%d paid requests in this batch", count)
+	}
+	_, err = fmt.Fprintf(writer, "%s\nThe estimate is not locked. This check is not a server-enforced spending cap; the final charge may change.\nType PAY to authorize %s (estimate expires in %d seconds): ", summary, authorization, max(0, int(time.Until(expires).Seconds())))
 	if err != nil {
 		return false, fmt.Errorf("Payment confirmation could not be displayed; no job was submitted.")
 	}

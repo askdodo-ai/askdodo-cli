@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
-	"unicode/utf8"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
 	"github.com/askdodo-ai/askdodo-cli/internal/commands"
@@ -19,6 +18,10 @@ func validateGenerationCatalog(ctx context.Context, inv commands.Invocation, pro
 	if err != nil {
 		return fmt.Errorf("Current text-generation requirements could not be verified from the public catalog; no job was submitted.")
 	}
+	return validateGenerationCatalogRows(inv, prompt, rows)
+}
+
+func validateGenerationCatalogRows(inv commands.Invocation, prompt string, rows []map[string]any) error {
 	options, reason := matchingQuoteOptions(inv, rows)
 	if reason != "" {
 		return fmt.Errorf("No unique current text-to-video configuration could be verified; no job was submitted.")
@@ -52,7 +55,14 @@ func validateGenerationCatalog(ctx context.Context, inv commands.Invocation, pro
 		if !ok || ceiling.Sign() <= 0 {
 			break
 		}
-		length := new(big.Int).SetInt64(int64(utf8.RuneCountInString(prompt)))
+		units := int64(0)
+		for _, r := range prompt {
+			units++
+			if r > 0xffff {
+				units++
+			}
+		}
+		length := new(big.Int).SetInt64(units)
 		if length.Cmp(ceiling) > 0 {
 			return fmt.Errorf("The private prompt exceeds the selected model's declared character limit; its content was not displayed.")
 		}

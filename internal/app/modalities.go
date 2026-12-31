@@ -118,6 +118,12 @@ func prepareModality(ctx context.Context, inv commands.Invocation) (preparedModa
 	if err != nil {
 		return prepared, 5, fmt.Errorf("The live public catalog could not be read. No credentials or private input were uploaded.")
 	}
+	return prepareModalityData(inv, prepared.input, rows, metadata)
+}
+
+func prepareModalityData(inv commands.Invocation, input string, rows []map[string]any, metadata map[string]any) (preparedModality, int, error) {
+	opts := inv.Modality
+	prepared := preparedModality{input: input}
 	conditions := map[string]any{"model": opts.Model, "count": 1}
 	var unit, total, credits string
 	switch opts.Kind {

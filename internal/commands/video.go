@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
+	"github.com/askdodo-ai/askdodo-cli/internal/config"
 	"github.com/askdodo-ai/askdodo-cli/internal/video"
 	"github.com/urfave/cli/v3"
 )
@@ -44,8 +45,16 @@ func quoteCommand(handler Handler) *cli.Command {
 }
 
 func quoteInvocation(command *cli.Command) (Invocation, error) {
-	if command.Args().Len() != 1 {
+	if command.Args().Len() > 1 {
 		return Invocation{}, fmt.Errorf("video %s requires exactly one model ID", command.Name)
+	}
+	model := command.Args().First()
+	if model == "" {
+		configured, err := config.DefaultModel("video")
+		if err != nil || configured == "" {
+			return Invocation{}, fmt.Errorf("provide a video model ID or configure video_model")
+		}
+		model = configured
 	}
 	for _, flag := range []string{"catalog-file", "catalog-source", "catalog-fetched-at"} {
 		if command.IsSet(flag) {
@@ -53,7 +62,7 @@ func quoteInvocation(command *cli.Command) (Invocation, error) {
 		}
 	}
 	request := video.Request{
-		Model:      command.Args().First(),
+		Model:      model,
 		Resolution: command.String("resolution"),
 		Input:      command.String("input"),
 		Duration:   json.Number(strconv.Itoa(command.Int("seconds"))),
