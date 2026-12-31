@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/askdodo-ai/askdodo-cli/internal/requestid"
 	"github.com/askdodo-ai/askdodo-cli/internal/version"
 )
 
@@ -93,7 +94,7 @@ func (client *Client) Execute(ctx context.Context, key, prompt string, plan Plan
 	httpClient := &http.Client{Transport: transport, Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := httpClient.Do(request)
 	if response != nil {
-		identifier := billingRequestID(response.Header)
+		identifier := requestid.FromHeader(response.Header)
 		defer func() {
 			result.BillingRequestID = identifier
 			if failure, ok := executeErr.(*Error); ok {

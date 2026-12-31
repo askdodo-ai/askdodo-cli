@@ -1,4 +1,5 @@
-package speech
+// Package requestid parses a single safe gateway receipt identifier.
+package requestid
 
 import (
 	"net/http"
@@ -10,7 +11,9 @@ import (
 // Multiple fields/values, merged lists, whitespace and control bytes are rejected.
 var billingIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
 
-func billingRequestID(header http.Header) string {
+// FromHeader returns a canonical UUID only for one unambiguous x-request-id value.
+// A parsed identifier alone does not establish billing or settlement.
+func FromHeader(header http.Header) string {
 	count, value := 0, ""
 	for name, values := range header {
 		if !strings.EqualFold(name, "x-request-id") {

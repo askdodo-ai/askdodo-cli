@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/askdodo-ai/askdodo-cli/internal/requestid"
 	"github.com/askdodo-ai/askdodo-cli/internal/version"
 )
 
@@ -62,7 +63,7 @@ func (client *Client) Speak(ctx context.Context, key string, plan Plan, input st
 	httpClient := &http.Client{Transport: transport, Timeout: 180 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := httpClient.Do(request)
 	if response != nil {
-		identifier := billingRequestID(response.Header)
+		identifier := requestid.FromHeader(response.Header)
 		defer func() {
 			result.BillingRequestID = identifier
 			if failure, ok := executeErr.(*Error); ok {
