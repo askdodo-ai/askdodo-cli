@@ -160,6 +160,9 @@ func runBatchItem(ctx context.Context, inv commands.Invocation, manifest batchpk
 	if err := store.Update(entry.item.ID, "submitting", 0, ""); err != nil {
 		return 5
 	}
+	entry.prepared.payload["credential_accessed"] = true
+	entry.prepared.payload["credential_source"] = credential.Source
+	entry.prepared.payload["batch_authorized"] = true
 	writer := &batchResultWriter{store: store, entry: record}
 	var returned error
 	switch entry.item.Kind {
