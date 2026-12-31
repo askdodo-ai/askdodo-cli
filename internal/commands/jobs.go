@@ -21,7 +21,9 @@ func jobsCommand(handler Handler) *cli.Command {
 		Name:     "jobs",
 		Usage:    "Resume an existing video job without submitting it again",
 		Commands: []*cli.Command{jobsListCommand(handler), jobCommand("status", handler), jobCommand("download", handler)},
-		Action:   func(context.Context, *cli.Command) error { return fmt.Errorf("choose jobs status or jobs download") },
+		Action: func(context.Context, *cli.Command) error {
+			return fmt.Errorf("choose jobs list, jobs status, or jobs download")
+		},
 	}
 }
 
