@@ -21,6 +21,7 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 		return 5, &commandError{5, "The prepared image configuration is unavailable.", "No image request was submitted."}
 	}
 	if err := image.ValidatePrompt(prepared.input, *prepared.imagePlan); err != nil {
+		payload["phase"] = "not_submitted"
 		payload["generation_state"] = "not_submitted"
 		payload["complete"] = false
 		payload["reason"] = "The private image prompt is invalid or exceeds the published limit. No prompt content was displayed."
@@ -52,6 +53,8 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 		return stoppedImage(inv, stdout, payload, reason, code)
 	}
 	payload["submission_attempted"] = true
+	payload["request_attempted"] = true
+	payload["phase"] = "submitting"
 	// Exactly one paid call. A failure can only be resolved through this task's
 	// saved identity; neither this path nor the client resubmits the prompt.
 	response, err := image.NewClient().Generate(ctx, key, prepared.input, *prepared.imagePlan, record.ID)
@@ -59,8 +62,16 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 		return failedImageSubmission(inv, stdout, payload, store, record, err)
 	}
 	payload["submitted"] = true
+	payload["input_uploaded"] = true
+	payload["request_attempted"] = true
 	payload["complete"] = true
+	payload["phase"] = "submitted"
 	payload["generation_state"] = "submitted"
+	payload["job_complete"] = response.Status == "COMPLETED"
+	if response.Status == "COMPLETED" {
+		payload["phase"] = "completed"
+		payload["generation_state"] = "completed"
+	}
 	payload["source"] = image.GenerateEndpoint
 	payload["fetched_at"] = response.FetchedAt
 	payload["job_status"] = response.Status
@@ -85,7 +96,10 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 }
 
 func stoppedImage(inv commands.Invocation, stdout io.Writer, payload map[string]any, reason string, code int) (int, error) {
+	payload["phase"] = "not_submitted"
 	payload["generation_state"] = "not_submitted"
+	payload["request_attempted"] = false
+	payload["input_uploaded"] = false
 	payload["complete"] = false
 	payload["submitted"] = false
 	payload["submission_attempted"] = false
@@ -122,9 +136,18 @@ func failedImageSubmission(inv commands.Invocation, stdout io.Writer, payload ma
 	payload["recovery_saved"] = saved
 	payload["complete"] = false
 	payload["generation_state"] = state
+	payload["phase"] = state
+	payload["request_attempted"] = true
+	payload["input_uploaded"] = true
 	payload["submitted"] = false
 	if uncertain {
 		payload["submitted"] = nil
+		payload["input_uploaded"] = nil
+	} else if upstream != nil && upstream.HTTPStatus == 0 {
+		payload["phase"] = "not_submitted"
+		payload["request_attempted"] = false
+		payload["submission_attempted"] = false
+		payload["input_uploaded"] = false
 	}
 	payload["reason"] = "The image submission outcome is uncertain or was rejected. The command did not retry. Preserve the recovery identity and query the existing task; do not generate again."
 	return finishModality(inv, stdout, payload, 5)

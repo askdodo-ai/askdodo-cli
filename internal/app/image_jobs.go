@@ -185,7 +185,7 @@ func imageJobPayload(operation string, identity image.Identity, record jobs.Reco
 	}
 	return map[string]any{
 		"schema_version": 1, "kind": "image_job_" + operation, "source": image.StatusEndpoint + "{job_id}",
-		"fetched_at": status.FetchedAt, "complete": true, "submitted": false, "job_id_candidate": candidate,
+		"fetched_at": status.FetchedAt, "complete": true, "submitted": false, "job_complete": status.Status == "COMPLETED", "job_id_candidate": candidate,
 		"results": []map[string]any{{"local_job_id": local, "model": model, "job_id": identity.JobID, "status": state,
 			"job_complete": status.Status == "COMPLETED", "retry_after_seconds": status.RetryAfterSeconds, "saved_state": record.State}},
 		"note": "This command resumes an existing image task. It never submits generation or displays private image links.",
