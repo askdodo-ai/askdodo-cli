@@ -14,6 +14,9 @@ AskDodo implements its own catalog, quoting, and explicitly authorized video-job
 | `internal/config` | Credential selection and private key-file handling for authorized commands. |
 | `internal/video` | Authorized video quote, submission, retrieval, and media-download boundaries. |
 | `internal/jobs` | Minimal private, atomic local recovery records. |
+| `internal/chat` | Text-route estimates and one non-streaming authorized completion. |
+| `internal/image` | Exact-row image estimates, explicit submission, and recovery. |
+| `internal/speech` | Code-point TTS estimates and verified private audio-file delivery. |
 
 Keep network access separate from calculations and presentation. Preserve missing
 values as unknown. Use exact decimal calculations for money and decimal strings
@@ -83,6 +86,31 @@ Credential-free manual checks can use `jobs list`, invalid job IDs, disposable
 private record directories, and blocked networking. Verify that anonymous catalog
 commands and local listing do not load credentials. Paid execution requires its
 own explicit authorization and must not be used as a routine build check.
+
+## Development multimodal commands
+
+Published `v0.3.0` remains the release baseline. Source `0.4.0-dev` adds chat,
+image, and speech previews using only current public catalogs. Private text is
+read locally when needed for estimation. No credentials or text are uploaded in
+preview mode. Image estimates must not read prompts. Keep the three execution
+paths behind the shared budget, real-terminal PAY, or explicit noninteractive
+price-change acceptance gate. No estimate establishes a hard charge ceiling.
+
+Chat's byte-based input allowance is not exact tokenization. Preserve finish
+reasons and usage uncertainty. Images require a unique reference-free single-image
+configuration. Save recovery identity before submission and resume existing image
+tasks with `image status` or `image download`; never replace an uncertain job.
+Speech is synchronous TTS only. Preserve the exact UTF-8 input and Unicode code
+points, apply each row's billing step/minimum/rounding, then ceil the microUSD
+charge. Do not introduce a universal 1K-character rounding rule or automatic
+chunking. Verify the output location before payment and save supported audio
+atomically without overwriting existing files. Media structural checks do not
+replace listening or verify expected duration.
+
+Use the README's credential-free preview examples for manual checks. Invalid
+voice/format, mixed input sources, budget rejection, existing output files, and
+malformed IDs must produce safe diagnostics without input or key echoes. Paid
+network execution is separate from these checks and needs explicit authorization.
 
 ## Local archives
 

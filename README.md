@@ -6,6 +6,8 @@ The `models`, `privacy`, `price`, and `compare` commands need no API key and do 
 
 The published release is **v0.3.0**. The generation workflow below distinguishes a free preview from an explicitly authorized paid submission.
 
+Source development **v0.4.0-dev** adds chat, image generation, and speech commands. Their defaults are public-catalog previews without credentials or private-input uploads. They are not included in the v0.3.0 downloads.
+
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
 ```sh
@@ -139,8 +141,9 @@ authorization failure produces an error, never a substitute catalog quote.
 
 ### Choose a credential source
 
-Credentials are used by authorized quotes, generation previews, paid submissions,
-status retrieval, and download retrieval. `jobs list` and the four anonymous catalog
+Credentials are used by video quotes and video-generation previews, paid
+submissions, status retrieval, and download retrieval. The v0.4 chat, image, and
+speech previews do not read credentials. `jobs list` and the four anonymous catalog
 commands do not read credentials. Set a nonempty `ASKDODO_API_KEY` in your process
 environment, or keep a raw API key in a private file. File contents
 must be the key itself, not JSON or a shell assignment. Avoid putting a key
@@ -277,6 +280,106 @@ UUID. Local states include `prepared`, `submitting`, `submitted`,
 `prompt_read: false`. Neither `price_locked` nor `strict_spending_cap` becomes
 true during generation.
 
+## Development version only — chat, images, and speech
+
+These examples require a local **v0.4.0-dev** build. They use current public
+catalogs and do not read an API key, upload text, or submit paid work.
+
+```sh
+printf '%s' 'Hello from AskDodo.' | ./dist/askdodo chat deepseek-v4-1-flash-u-p \
+  --prompt-stdin --max-tokens 64 --require-zdr --json
+
+./dist/askdodo image generate chroma-u-p --resolution 1K --json
+
+printf '%s' 'Hello from AskDodo.' | ./dist/askdodo audio speech chatterbox-hd \
+  --prompt-stdin --voice Aurora --format wav --json
+```
+
+Use `--prompt-file` instead of `--prompt-stdin` to read a local UTF-8 file.
+Speech also accepts `--text-file` and `--text-stdin` aliases. Chat and speech read
+text locally to estimate it. Image preview does not need or read a prompt.
+These live operations reject offline catalog overrides rather than silently
+executing against historical prices. The existing offline `price` and `compare`
+workflow remains available.
+
+### Estimate boundaries
+
+`chat` prepares one non-streaming user message without tools or saved history.
+`--max-tokens` is an output-token allowance, defaulting to 256. It is not a total
+spending cap. With text input, the estimate uses UTF-8 byte length plus a fixed
+32-token message allowance, or the larger explicitly supplied `--input-tokens`
+value. This is a conservative estimate, not exact model tokenization. A preview
+can use `--input-tokens` without text. Execution requires the actual text. An
+executed response reports its finish reason and actual usage when available.
+Missing usage, refusal, truncation, or a tool handoff produces an incomplete
+result rather than automatic continuation. Privacy requirements are checked
+against the exact route's declared fields.
+
+`image generate` estimates one reference-free text-to-image result at the exact
+published resolution, defaulting to `1K`. Missing or ambiguous configurations
+require verification rather than a fallback price. Image preview reads no prompt,
+and a rejected budget prevents prompt access during execution.
+
+`audio speech` supports TTS only. It selects one exact row's voice, output format,
+and input limit. Empty `--voice` and `--format` use that row's declared defaults.
+Supported self-describing output formats are WAV, MP3, and FLAC when the row
+supports them. Raw PCM, music, custom voices, extra controls, and automatic text
+splitting are outside this command.
+
+Speech preserves the input's Unicode code points, including both characters in
+CRLF and each combining character. It first applies the row's `step`, `min_steps`,
+and `rounding` rule to the character count. It then rounds
+`billed_characters × price_microusd / 1000` upward to whole microUSD. Each request
+is billed separately. Not every model rounds up to a thousand-character block.
+The local catalog calculation is an estimate, not an audio quote endpoint,
+account charge, or duration guarantee.
+
+### Explicit execution and recovery
+
+All three new commands stay in preview mode unless `--execute` is present.
+Both execution paths require `--execute`, `--budget-usd`, and actual input.
+Choose one confirmation path: type `PAY` on a real terminal, or explicitly
+provide `--accept-price-change` for noninteractive execution. `--json` does not
+waive confirmation. Estimates
+expire locally after 60 seconds. No estimate locks a price or provides a
+server-enforced spending cap. Paid requests are never automatically replayed.
+
+Speech execution also requires a new `--output` path. Its destination is checked
+before the paid request. One synchronous `POST /api/v1/audio/speech` returns
+binary audio, which is checked for type and supported structure before a private
+atomic, non-overwriting save. Requests are bounded to 180 seconds and 64 MiB.
+Existing files and final-target symbolic links are rejected. WAV streaming headers
+with unknown lengths are supported. Structural checks do not establish expected
+duration, pronunciation, or perceptual quality. If a request, stream, or save
+fails after submission, billing may have occurred. Check account Usage before
+another attempt. Synchronous speech has no job-recovery or deduplication promise.
+
+Image submission saves a private local recovery ID before sending one paid
+request. Retain the actual server image-job ID when returned. Resume it with the
+image commands and the same `--jobs-dir` if you selected a custom record location.
+
+```sh
+./dist/askdodo image status LOCAL_OR_SERVER_JOB_ID --wait 60
+./dist/askdodo image download LOCAL_OR_SERVER_JOB_ID --wait 60 --output ./image.png
+```
+
+The default image records live in `askdodo/image-jobs` under the platform's user
+configuration directory. `--wait` is bounded to 300 seconds. Downloads require a
+new output path. Unknown submission outcomes and failed downloads do not submit
+another image. A not-found response does not prove that no image was created or
+charged. Use the returned IDs and account Usage to resolve uncertainty.
+
+Preview JSON uses `kind: "chat"`, `"image_generation"`, or `"audio_speech"`, with
+`phase: "preview"`. It reports source/time, conditions, and decimal-string USD
+amounts. `submitted`, `request_attempted`, `input_uploaded`, and
+`credential_accessed` remain false. `input_read` distinguishes local text access
+from uploading. On an uncertain paid outcome, preserve a nullable `submitted`
+value and recovery metadata rather than treating an error as safe to retry.
+Exits are `0` for successful work, `2` for invalid options or configuration, `3`
+for unavailable estimates, incomplete results, or pending recovery, `4` for a
+budget/privacy/confirmation rejection, and `5` for service or local-output
+failures. A successful image submission does not mean the image has completed.
+
 ## Script the result
 
 Add `--json` to any command for machine-readable output. Global options may appear before or after the subcommand.
@@ -331,7 +434,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-Version 0.3.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, free authorized video quotes, explicitly authorized video generation, recovery, and downloads. Image/audio pricing remain outside this version.
+Version 0.3.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, free authorized video quotes, explicitly authorized video generation, recovery, and downloads. The source v0.4.0-dev commands above add chat, reference-free image generation, and TTS. Other audio operations remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
