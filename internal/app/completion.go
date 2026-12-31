@@ -74,18 +74,17 @@ func zshCompletion(nodes []commands.CompletionNode) string {
 }
 func fishCompletion(nodes []commands.CompletionNode) string {
 	var script strings.Builder
-	script.WriteString("# askdodo fish completion: generated from the command tree, static and offline\ncomplete -c askdodo -f\n")
+	script.WriteString("# askdodo fish completion: generated from the command tree, static and offline\nfunction _askdodo_context\n  set -l path ''\n  set -l tokens (commandline -opc)\n  for token in $tokens[2..-1]\n    set -l candidate \"$token\"\n    if test -n \"$path\"\n      set candidate \"$path $token\"\n    end\n    switch \"$candidate\"\n      case")
 	for _, node := range nodes {
-		condition := "__fish_use_subcommand"
 		if node.Path != "" {
-			parts := []string{}
-			for _, part := range strings.Fields(node.Path) {
-				parts = append(parts, "__fish_seen_subcommand_from "+part)
-			}
-			condition = strings.Join(parts, "; and ")
+			script.WriteString(" '" + node.Path + "'")
 		}
+	}
+	script.WriteString("\n        set path \"$candidate\"\n    end\n  end\n  test \"$path\" = \"$argv[1]\"\nend\ncomplete -c askdodo -f\n")
+	for _, node := range nodes {
+		condition := "_askdodo_context '" + node.Path + "'"
 		if len(node.Children) > 0 {
-			fmt.Fprintf(&script, "complete -c askdodo -n '%s' -a '%s'\n", condition, strings.Join(node.Children, " "))
+			fmt.Fprintf(&script, "complete -c askdodo -n \"%s\" -a '%s'\n", condition, strings.Join(node.Children, " "))
 		}
 		for _, flag := range node.Flags {
 			selector := "-l"
@@ -94,7 +93,7 @@ func fishCompletion(nodes []commands.CompletionNode) string {
 			}
 			prefix := ""
 			if node.Path != "" {
-				prefix = " -n '" + condition + "'"
+				prefix = " -n \"" + condition + "\""
 			}
 			suffix := ""
 			if flag.TakesValue {

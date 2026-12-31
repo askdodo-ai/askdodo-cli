@@ -67,14 +67,14 @@ func completionTree(root *cli.Command) []CompletionNode {
 		}
 		sort.Slice(node.Flags, func(i, j int) bool { return node.Flags[i].Name < node.Flags[j].Name })
 		for _, child := range command.Commands {
-			if completionName.MatchString(child.Name) && !child.Hidden {
+			if completionName.MatchString(child.Name) && !child.Hidden && child.Name != "help" {
 				node.Children = append(node.Children, child.Name)
 			}
 		}
 		sort.Strings(node.Children)
 		nodes = append(nodes, node)
 		for _, child := range command.Commands {
-			if !completionName.MatchString(child.Name) || child.Hidden {
+			if !completionName.MatchString(child.Name) || child.Hidden || child.Name == "help" {
 				continue
 			}
 			childPath := strings.TrimSpace(path + " " + child.Name)
