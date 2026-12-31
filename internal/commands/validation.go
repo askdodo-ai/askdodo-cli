@@ -217,7 +217,8 @@ func budgetValue(raw string) (string, error) {
 	return value, nil
 }
 
-// ValidateRaw rejects valued boolean switches, which Python v0.1 did not accept.
+// ValidateRaw keeps credentials out of arguments and validates boolean syntax.
+// Preference flags allow explicit false so they can override configured true.
 func ValidateRaw(args []string) error {
 	for _, arg := range args {
 		for _, name := range []string{"--api-key", "--key", "--token", "--authorization"} {
@@ -225,7 +226,15 @@ func ValidateRaw(args []string) error {
 				return fmt.Errorf("inline API key arguments are not supported; use ASKDODO_API_KEY or --api-key-file")
 			}
 		}
-		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee=", "--version=", "--execute=", "--accept-price-change=", "--prompt-stdin=", "--text-stdin="} {
+		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee="} {
+			if strings.HasPrefix(arg, flag) {
+				value := strings.TrimPrefix(arg, flag)
+				if value != "true" && value != "false" {
+					return fmt.Errorf("%s requires true or false when given a value", strings.TrimSuffix(flag, "="))
+				}
+			}
+		}
+		for _, flag := range []string{"--version=", "--execute=", "--accept-price-change=", "--prompt-stdin=", "--text-stdin="} {
 			if strings.HasPrefix(arg, flag) {
 				return fmt.Errorf("%s does not take a value", strings.TrimSuffix(flag, "="))
 			}
