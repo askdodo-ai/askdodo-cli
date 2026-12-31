@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/commands"
@@ -36,7 +37,7 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 	if err != nil {
 		return stoppedImage(inv, stdout, payload, "A private image recovery identity could not be saved.", 5)
 	}
-	setImageRecovery(payload, record, "")
+	setImageRecovery(payload, record, "", inv.Modality.JobsDir)
 	if _, err := store.Update(record.ID, "submitting", ""); err != nil {
 		payload["recovery_saved"] = false
 		return stoppedImage(inv, stdout, payload, "The pre-submission image checkpoint could not be saved. Retain the local identity.", 5)
@@ -76,7 +77,7 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 	payload["fetched_at"] = response.FetchedAt
 	payload["job_status"] = response.Status
 	payload["note"] = "One image request was submitted once. The public catalog estimate is not a billing receipt. Resume this saved task with image status or image download; do not repeat generation to recover it."
-	setImageRecovery(payload, record, response.JobID)
+	setImageRecovery(payload, record, response.JobID, inv.Modality.JobsDir)
 	if _, err := store.Bind(record.ID, record.Model, response.JobID); err != nil {
 		payload["recovery_saved"] = false
 		payload["complete"] = false
@@ -132,7 +133,7 @@ func failedImageSubmission(inv commands.Invocation, stdout io.Writer, payload ma
 	if _, err := store.Update(record.ID, state, remoteID); err != nil {
 		saved = false
 	}
-	setImageRecovery(payload, record, remoteID)
+	setImageRecovery(payload, record, remoteID, inv.Modality.JobsDir)
 	payload["recovery_saved"] = saved
 	payload["complete"] = false
 	payload["generation_state"] = state
@@ -153,14 +154,39 @@ func failedImageSubmission(inv commands.Invocation, stdout io.Writer, payload ma
 	return finishModality(inv, stdout, payload, 5)
 }
 
-func setImageRecovery(payload map[string]any, record jobs.Record, remoteID string) {
+func setImageRecovery(payload map[string]any, record jobs.Record, remoteID, directory string) {
 	var remote any
+	resumeID := record.ID
 	if remoteID != "" {
 		remote = remoteID
+		if image.ValidateIdentity(image.Identity{JobID: remoteID}) == nil {
+			resumeID = remoteID
+		}
 	}
-	payload["recovery"] = map[string]any{"local_job_id": record.ID, "idempotency_key": record.ID, "model": record.Model, "job_id": remote}
+	recovery := map[string]any{"local_job_id": record.ID, "idempotency_key": record.ID, "model": record.Model, "job_id": remote}
+	// Both identifiers are validated UUIDs. Commands contain no private directory
+	// path or unquoted user input, and prefer the service-confirmed identity.
+	if image.ValidateIdentity(image.Identity{JobID: resumeID}) == nil {
+		recovery["status_command"] = "askdodo image status " + resumeID
+		recovery["download_command"] = "askdodo image download " + resumeID + " --output ./image.png"
+	}
+	if directory != "" {
+		defaultDir, defaultErr := imageJobDirectory("")
+		explicit, explicitErr := filepath.Abs(directory)
+		if defaultErr != nil || explicitErr != nil || filepath.Clean(explicit) != filepath.Clean(defaultDir) {
+			reminder := "When resuming, add the same --jobs-dir you selected to update its private recovery record; its path is intentionally omitted from these commands."
+			recovery["jobs_dir_required"] = true
+			recovery["jobs_directory_note"] = reminder
+			note, _ := payload["note"].(string)
+			if !strings.Contains(note, reminder) {
+				payload["note"] = strings.TrimSpace(note + " " + reminder)
+			}
+		}
+	}
+	payload["recovery"] = recovery
 	payload["recovery_saved"] = true
 }
+
 func imageJobDirectory(directory string) (string, error) {
 	if directory != "" {
 		return directory, nil
