@@ -314,8 +314,10 @@ input tokens and charges can be substantially higher. Set `--input-tokens` to a
 larger allowance when you need more reserve, but it is not a hard cap. A preview
 can use `--input-tokens` without text. Execution requires the actual text. An
 executed response reports its finish reason and actual usage when available.
-Missing usage, refusal, truncation, or a tool handoff produces an incomplete
-result rather than automatic continuation. Privacy requirements are checked
+Executed JSON can include `response.input_usage_comparison` to compare the local
+allowance with reported input usage and flag excess usage. Missing usage, refusal,
+truncation, or a tool handoff produces an incomplete result rather than automatic
+continuation. Privacy requirements are checked
 against the exact route's declared fields.
 
 `image generate` estimates one reference-free text-to-image result at the exact
