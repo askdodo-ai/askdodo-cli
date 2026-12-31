@@ -136,7 +136,7 @@ func executeBatch(ctx context.Context, inv commands.Invocation, stdout io.Writer
 		}
 	}
 	if !opts.AcceptPriceChange {
-		approved, err := confirmPaidSummary(ctx, batchPaymentSummary(prepared, opts), time.Now().Add(60*time.Second))
+		approved, err := confirmPaidSummaryCount(ctx, batchPaymentSummary(prepared, opts), time.Now().Add(60*time.Second), len(prepared))
 		if err != nil {
 			return 2, &commandError{2, err.Error(), "The batch remains unsubmitted; confirmation is never read from manifest or prompt input."}
 		}
@@ -149,6 +149,8 @@ func executeBatch(ctx context.Context, inv commands.Invocation, stdout io.Writer
 	runBatchWorkers(ctx, inv, manifest, prepared, store, credential)
 	payload, code = batchStatusPayload(store, batchStateName(opts.Operation), "execution_finished")
 	payload["credential_accessed"] = true
+	payload["read_only"] = false
+	applyBatchAttempts(payload, store, prepared)
 	return finishBatch(inv, stdout, payload, code)
 }
 

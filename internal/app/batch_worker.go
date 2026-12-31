@@ -291,5 +291,12 @@ func batchStatusPayload(store *batchpkg.Store, kind, phase string) (map[string]a
 		}
 		rows = append(rows, row)
 	}
-	return map[string]any{"schema_version": 1, "kind": kind, "phase": phase, "complete": complete, "submitted": false, "request_attempted": false, "credential_accessed": false, "results": rows, "totals": map[string]any{"budget_usd": state.BudgetUSD}, "note": "Private batch state and result metadata only; no private input or chat response body is printed. Uncertain or previously attempted items are never automatically dispatched again. Deduplication is limited to this canonical manifest path and selected state root."}, code
+	history := map[string]any{}
+	selected := make([]batchPrepared, 0, len(state.Entries))
+	for _, entry := range state.Entries {
+		selected = append(selected, batchPrepared{item: batchpkg.Item{ID: entry.ID}})
+	}
+	applyBatchAttempts(history, store, selected)
+	counts := map[string]any{"attempted_count": history["attempted_count"], "submitted_count": history["submitted_count"], "uncertain_count": history["uncertain_count"], "not_submitted_count": history["not_submitted_count"]}
+	return map[string]any{"schema_version": 1, "kind": kind, "phase": phase, "complete": complete, "submitted": false, "request_attempted": false, "credential_accessed": false, "read_only": true, "submission_summary": counts, "results": rows, "totals": map[string]any{"budget_usd": state.BudgetUSD}, "note": "This invocation reads private batch state and result metadata only; its top-level submission flags describe this invocation, while submission_summary describes recorded batch history. No private input or chat response body is printed. Uncertain or previously attempted items are never automatically dispatched again. Deduplication is limited to this canonical manifest path and selected state root."}, code
 }
