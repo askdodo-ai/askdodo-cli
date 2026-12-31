@@ -162,6 +162,9 @@ func waitForJob(ctx context.Context, client *video.Client, key string, identity 
 		defer cancel()
 	}
 	for {
+		if err := ctx.Err(); err != nil {
+			return current, false, err
+		}
 		response, err := client.Retrieve(queryContext, key, identity)
 		if err != nil {
 			if wait > 0 && queryContext.Err() == context.DeadlineExceeded && ctx.Err() == nil {
@@ -171,6 +174,9 @@ func waitForJob(ctx context.Context, client *video.Client, key string, identity 
 			if wait > 0 && errors.As(err, &upstream) && !upstream.Terminal && (upstream.Kind == "rate_limit" || upstream.Kind == "unavailable") {
 				delay := max(2, upstream.RetryAfterSeconds)
 				if !waitDelay(ctx, deadline, time.Duration(delay)*time.Second) {
+					if err := ctx.Err(); err != nil {
+						return current, false, err
+					}
 					return current, true, nil
 				}
 				continue
@@ -183,6 +189,9 @@ func waitForJob(ctx context.Context, client *video.Client, key string, identity 
 		}
 		delay := time.Duration(max(2, response.RetryAfterSeconds)) * time.Second
 		if !waitDelay(ctx, deadline, delay) {
+			if err := ctx.Err(); err != nil {
+				return current, false, err
+			}
 			return current, true, nil
 		}
 	}
@@ -230,6 +239,10 @@ func failedRetrieval(inv commands.Invocation, stdout io.Writer, payload map[stri
 	payload["complete"] = false
 	payload["reason"] = "The existing job status could not be retrieved. Retry this identity and inspect account Usage; a missing status does not prove that no charge occurred. Do not resubmit generation."
 	var upstream *video.Error
+	if errors.Is(err, context.Canceled) {
+		payload["error"] = map[string]any{"kind": "canceled", "code": "request_canceled"}
+		payload["reason"] = "The status operation was canceled. The recovery identity is retained; no generation was submitted or resubmitted."
+	}
 	if errors.As(err, &upstream) {
 		payload["error"] = safeJobError(upstream)
 	}
