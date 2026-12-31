@@ -29,6 +29,11 @@ type Invocation struct {
 	Modality                                     *ModalityOptions
 	ImageJob                                     *ImageJobOptions
 	Usage                                        *UsageOptions
+	MediaInput                                   *MediaInputOptions
+	Batch                                        *BatchOptions
+	Config                                       *ConfigOptions
+	Doctor                                       *DoctorOptions
+	Completion                                   *CompletionOptions
 }
 
 type Handler func(context.Context, Invocation) error
@@ -54,12 +59,14 @@ func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command
 			jobsCommand(handler),
 			chatCommand(handler), imageCommand(handler), audioCommand(handler),
 			usageCommand(handler),
+			batchCommand(handler), configCommand(handler), doctorCommand(handler), completionCommand(handler),
 		},
 		Action: func(context.Context, *cli.Command) error {
-			return fmt.Errorf("choose models, privacy, price, compare, video, jobs, chat, image, audio, or usage")
+			return fmt.Errorf("choose models, privacy, price, compare, video, jobs, chat, image, audio, usage, batch, config, doctor, or completion")
 		},
 	}
 	configure(root)
+	applyConfigurationDefaults(root)
 	return root
 }
 
@@ -99,6 +106,8 @@ func pricingCommand(operation, usage string, handler Handler) *cli.Command {
 				Flags:     videoFlags(),
 				Action:    action(operation, "video", handler),
 			},
+			{Name: "image", ArgsUsage: "ID [ID...]", Flags: imagePriceFlags(), Action: action(operation, "image", handler)},
+			{Name: "audio", ArgsUsage: "ID [ID...]", Flags: audioPriceFlags(), Action: action(operation, "audio", handler)},
 			{
 				Name:      "text",
 				ArgsUsage: "ID [ID...]",
@@ -107,7 +116,7 @@ func pricingCommand(operation, usage string, handler Handler) *cli.Command {
 			},
 		},
 		Action: func(context.Context, *cli.Command) error {
-			return fmt.Errorf("choose text or video")
+			return fmt.Errorf("choose text, video, image, or audio")
 		},
 	}
 }

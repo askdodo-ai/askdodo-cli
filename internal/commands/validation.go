@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/catalog"
+	"github.com/askdodo-ai/askdodo-cli/internal/config"
 	"github.com/urfave/cli/v3"
 )
 
@@ -52,6 +53,15 @@ func invocation(cmd *cli.Command, operation, kind string) (Invocation, error) {
 		opts.Type = cmd.String("type")
 	}
 	opts.IDs = cmd.Args().Slice()
+	if len(opts.IDs) == 0 && opts.Type != "all" && (operation == "price" || operation == "show" || operation == "privacy") {
+		selected, err := config.DefaultModel(opts.Type)
+		if err != nil {
+			return Invocation{}, err
+		}
+		if selected != "" {
+			opts.IDs = []string{selected}
+		}
+	}
 	opts.Search = cmd.String("search")
 	opts.RequireZDR = cmd.Bool("require-zdr")
 	opts.RequireTEE = cmd.Bool("require-tee")
@@ -77,6 +87,13 @@ func invocation(cmd *cli.Command, operation, kind string) (Invocation, error) {
 		CatalogSource:    cmd.String("catalog-source"),
 		CatalogFetchedAt: cmd.String("catalog-fetched-at"),
 		CatalogFileSet:   cmd.IsSet("catalog-file"),
+	}
+	if opts.Type == "audio" && (operation == "price" || operation == "compare") {
+		input, err := mediaInput(cmd)
+		if err != nil {
+			return Invocation{}, err
+		}
+		inv.MediaInput = input
 	}
 	if inv.CatalogFileSet && strings.TrimSpace(inv.CatalogFile) == "" {
 		return Invocation{}, fmt.Errorf("--catalog-file must be a nonempty file path")
@@ -121,6 +138,20 @@ func pricingOptions(cmd *cli.Command, opts *catalog.Options) error {
 		if err != nil {
 			return err
 		}
+	}
+	if opts.Type == "image" || opts.Type == "audio" {
+		var err error
+		opts.Requests, err = count(cmd.String("requests"), true)
+		if err != nil {
+			return err
+		}
+		if opts.Type == "image" {
+			opts.Resolution = cmd.String("resolution")
+		} else {
+			opts.Voice = cmd.String("voice")
+			opts.Format = cmd.String("format")
+		}
+		return nil
 	}
 	if opts.Type == "video" {
 		opts.Resolution = cmd.String("resolution")
@@ -194,7 +225,7 @@ func ValidateRaw(args []string) error {
 				return fmt.Errorf("inline API key arguments are not supported; use ASKDODO_API_KEY or --api-key-file")
 			}
 		}
-		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee=", "--version=", "--execute=", "--accept-price-change=", "--prompt-stdin="} {
+		for _, flag := range []string{"--json=", "--require-zdr=", "--require-tee=", "--version=", "--execute=", "--accept-price-change=", "--prompt-stdin=", "--text-stdin="} {
 			if strings.HasPrefix(arg, flag) {
 				return fmt.Errorf("%s does not take a value", strings.TrimSuffix(flag, "="))
 			}

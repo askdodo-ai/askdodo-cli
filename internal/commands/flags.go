@@ -38,8 +38,8 @@ func privacyFlags() []cli.Flag {
 func modelFlags() []cli.Flag {
 	flags := []cli.Flag{
 		&cli.StringFlag{
-			Name: "type", Value: "all", Usage: "text or video (default: both)",
-			Validator: func(v string) error { return enum(v, "text", "video") },
+			Name: "type", Value: "all", Usage: "text, video, image, or audio (default: text and video)",
+			Validator: func(v string) error { return enum(v, "text", "video", "image", "audio", "all") },
 		},
 		&cli.StringFlag{Name: "search", Usage: "Search model IDs or names"},
 	}

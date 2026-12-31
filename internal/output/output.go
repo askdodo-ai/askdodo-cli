@@ -13,6 +13,14 @@ import (
 // Render returns human-readable output without a trailing newline.
 func Render(payload map[string]any) string {
 	switch payload["kind"] {
+	case "batch_estimate", "batch_run", "batch_status", "batch_resume":
+		return renderBatch(payload)
+	case "config":
+		return renderConfig(payload)
+	case "doctor":
+		return renderDoctor(payload)
+	case "completion":
+		return renderCompletion(payload)
 	case "usage_list", "usage_show", "usage_summary":
 		return renderUsage(payload)
 	case "chat", "image_generation", "audio_speech":
@@ -72,6 +80,9 @@ func Render(payload map[string]any) string {
 }
 
 func renderEstimate(results []map[string]any, conditions map[string]any) []string {
+	if conditions["type"] == "image" || conditions["type"] == "audio" {
+		return renderMediaEstimate(results, conditions)
+	}
 	var lines []string
 	lines = append(lines, renderConditions(conditions)...)
 	lines = append(lines, "")
@@ -161,6 +172,8 @@ func renderDetails(results []map[string]any) []string {
 					"Context  "+label(spec["context_window"])+" tokens · max output "+label(spec["max_output_tokens"]),
 					"Tools  "+label(spec["tools"])+" · zero retention "+label(spec["zero_data_retention"])+" · TEE "+label(spec["tee"]))
 			}
+		} else if row["type"] == "image" || row["type"] == "audio" {
+			lines = append(lines, renderMediaDetails(row["type"], configs)...)
 		} else {
 			var rows [][]any
 			for _, item := range configs {
