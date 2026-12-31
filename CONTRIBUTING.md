@@ -2,7 +2,7 @@
 
 The module supports Go 1.25 or later and selects the Go 1.26.7 build toolchain. The package layout follows the entry-point and internal
 package separation used by the [official OpenAI CLI](https://github.com/openai/openai-cli).
-AskDodo implements its own read-only command set and catalog rules.
+AskDodo implements its own catalog, quoting, and explicitly authorized video-job workflow.
 
 | Location | Responsibility |
 | --- | --- |
@@ -36,7 +36,7 @@ partial results, invalid input, unavailable catalogs, and the rendered tables.
 
 ## Authorized video quotes
 
-Release `v0.2.0` includes `video quote`. Keep the four anonymous catalog commands
+Release `v0.3.0` includes `video quote`. Keep the four anonymous catalog commands
 (`models`, `privacy`, `price`, and `compare`) independent of credential loading.
 
 The quote boundary is a free authorized `POST /api/v1/video/quote`, with only
@@ -54,19 +54,23 @@ network access when a dummy key passes validation. Do not read a developer's
 normal key file as part of a credential-free check. Successful service quotes
 require a separately authorized live check with an API key.
 
-## Development video jobs
+## Video jobs
 
-Source development reports `0.3.0-dev`. Published `v0.2.0` provides quotes but
-not generation or job recovery. Generation must remain a quote preview unless
+Release `v0.3.0` includes generation and recovery. Generation must remain a quote
+preview unless
 `--execute`, a budget, a prompt source, and the payment confirmation are present.
 Noninteractive execution also requires `--accept-price-change` and cannot promise
-a hard final-charge ceiling.
+a hard final-charge ceiling. A quote over budget must stop before prompt access.
+The minimum generation contract submits one text-to-video output without
+references, audio overrides, or aspect-ratio overrides.
 
 Persist a private local identity before the paid request. If persistence fails,
 do not submit. Record a returned service model and queue UUID rather than assuming
 they match the requested model or Idempotency-Key. Preserve uncertainty after
 network or local-save failures. Status, download, and recovery must never create
-a new job or retry submission automatically.
+a new job or retry submission automatically. Keep submission-attempt evidence
+and quote timestamps distinct. An unresolved response must preserve a nullable
+`submitted` value and recovery identity, rather than suggesting a safe retry.
 
 The jobs store uses `os.Root` to anchor file access, exact UUID filenames, and
 atomic publication. It stores only IDs, model, state, and timestamps. Unix records

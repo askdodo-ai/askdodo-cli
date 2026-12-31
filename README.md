@@ -1,10 +1,10 @@
 # AskDodo CLI
 
-Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.2.0 supports anonymous catalog estimates and free authorized video quotes. Neither submits generation jobs or spends generation credits.
+Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.3.0 adds explicitly authorized video generation and recovery to anonymous catalog estimates and free authorized video quotes. Generation defaults to a free preview and submits nothing unless you explicitly execute it.
 
 The `models`, `privacy`, `price`, and `compare` commands need no API key and do not read credentials. `video quote` requires an API key and returns a current API quote without locking a future price.
 
-The published release is **v0.2.0**. Source development **v0.3.0-dev** adds the generation and recovery workflow below. These new commands are not in the v0.2.0 downloads.
+The published release is **v0.3.0**. The generation workflow below distinguishes a free preview from an explicitly authorized paid submission.
 
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
@@ -16,10 +16,10 @@ askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
 
 A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.10 for the standard route and $9.30 for Flash. Only Flash fits that budget. These are alternative workloads, not a combined purchase. Run the command for current catalog estimates and check the [official video price table](https://askdodo.com/askdodo-api/pricing/video/). This historical example does not compare quality, speed, or success rates.
 
-## Install v0.2.0
+## Install v0.3.0
 
 Download the archive for your computer and `checksums.txt` from the
-[v0.2.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.2.0).
+[v0.3.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.3.0).
 Use the platform and architecture in the archive filename to choose a build.
 
 | Computer | Filename contains | Archive format |
@@ -45,7 +45,7 @@ Verify the installed version.
 askdodo --version
 ```
 
-The output should be `askdodo 0.2.0`. The executable needs no Python or Go runtime.
+The output should be `askdodo 0.3.0`. The executable needs no Python or Go runtime.
 
 ## Install from a local checkout
 
@@ -139,9 +139,8 @@ authorization failure produces an error, never a substitute catalog quote.
 
 ### Choose a credential source
 
-Credentials are used by authorized operations. In v0.2.0 this is `video quote`.
-In source development, quote previews, paid submissions, status retrieval, and
-download retrieval also require a key. `jobs list` and the four anonymous catalog
+Credentials are used by authorized quotes, generation previews, paid submissions,
+status retrieval, and download retrieval. `jobs list` and the four anonymous catalog
 commands do not read credentials. Set a nonempty `ASKDODO_API_KEY` in your process
 environment, or keep a raw API key in a private file. File contents
 must be the key itself, not JSON or a shell assignment. Avoid putting a key
@@ -179,23 +178,25 @@ review, with the catalog defaults stated separately. Equal amounts do not
 prove equal conditions, and `quote_minus_catalog_usd` remains null. A difference
 does not authorize generation.
 
-## Development version only — generate and resume video jobs
+## Generate and resume video jobs
 
-These examples require a local **v0.3.0-dev** build. `video generate` defaults to
-a free authorized quote preview. It does not read a prompt or submit a job until
-you add `--execute`.
+`video generate` defaults to a free authorized quote preview. It does not read a
+prompt or submit a job until you add `--execute`. A quote above the budget is
+rejected before reading the prompt, even when execution was requested.
 
 ```sh
-./dist/askdodo video generate seedance-2-5-flash-u --seconds 5 --budget-usd 1
+askdodo video generate seedance-2-5-flash-u --seconds 5 --budget-usd 1
 ```
 
-A paid submission requires an explicit budget and exactly one prompt source.
+The next example can spend credits after confirmation. A paid submission requires
+an explicit budget and exactly one prompt source of at most 1 MiB.
 The interactive path displays a fresh quote and requires typing `PAY` on a real
 terminal. Standard input is reserved for the prompt when `--prompt-stdin` is used.
-`--json` does not waive payment confirmation.
+`--json` does not waive payment confirmation. Quotes expire locally after 60
+seconds, including time spent reading input and confirming payment.
 
 ```sh
-./dist/askdodo video generate seedance-2-5-flash-u --seconds 5 \
+askdodo video generate seedance-2-5-flash-u --seconds 5 \
   --budget-usd 1 --prompt-file /path/to/prompt.txt --execute
 ```
 
@@ -214,10 +215,10 @@ Idempotency-Key, but the server can return a different queue UUID. Keep the loca
 job ID printed by the CLI and the actual model and queue ID when available.
 
 ```sh
-./dist/askdodo jobs list --json
-./dist/askdodo jobs status LOCAL_JOB_ID
-./dist/askdodo jobs status LOCAL_JOB_ID --wait 60
-./dist/askdodo jobs download LOCAL_JOB_ID --wait 60 --output ./video.mp4
+askdodo jobs list --json
+askdodo jobs status LOCAL_JOB_ID
+askdodo jobs status LOCAL_JOB_ID --wait 60
+askdodo jobs download LOCAL_JOB_ID --wait 60 --output ./video.mp4
 ```
 
 `jobs list` reads local records without credentials or network access. Status and
@@ -258,12 +259,23 @@ Downloads send no API key to the media request, publish the file atomically, and
 are limited to 1 GiB and ten minutes per transfer. A failed download keeps the
 job identity available for another retrieval attempt.
 
-Development workflow exits are `0` for a successful query or submission, `2` for
+Workflow exits are `0` for a successful query or submission, `2` for
 invalid arguments, configuration, or unavailable confirmation, `3` when work is
 not ready, a wait expires, or a quote/specification cannot be verified, `4` when
 the budget or payment confirmation rejects execution, and `5` for upstream,
 local-record, or download failures. A successful submission is not a completed
 video. Check the returned status and local job ID before continuing.
+
+For scripts, `kind: "video_generation"` distinguishes preview or submission
+output. Inspect `generation_state`, `submission_attempted`, `submitted`,
+`recovery_saved`, and `recovery` together. `submitted: null` or
+`billing_outcome: "unknown"` means the outcome is unresolved, not safe to retry.
+If saving a returned identity failed, retain the displayed server model and queue
+UUID. Local states include `prepared`, `submitting`, `submitted`,
+`submission_unknown`, `completed`, and `failed`. A quote preview remains
+`generation_state: "preview"`, with `submission_attempted: false` and
+`prompt_read: false`. Neither `price_locked` nor `strict_spending_cap` becomes
+true during generation.
 
 ## Script the result
 
@@ -319,7 +331,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-Version 0.2.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, and free authorized video quotes. The source development version adds video generation, recovery, and downloads as described above. Image/audio pricing remain outside this version.
+Version 0.3.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, free authorized video quotes, explicitly authorized video generation, recovery, and downloads. Image/audio pricing remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
