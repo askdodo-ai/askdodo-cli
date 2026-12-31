@@ -28,7 +28,7 @@ func loadHTTP(ctx context.Context, modelType string) ([]Object, map[string]any, 
 	sources := make([]string, 0, len(kinds))
 	times := map[string]any{}
 	for _, kind := range kinds {
-		if kind != "text" && kind != "video" {
+		if kind != "text" && kind != "video" && kind != "image" && kind != "audio" {
 			return nil, nil, fmt.Errorf("unsupported model type")
 		}
 		url := catalogURL + "?type=" + kind

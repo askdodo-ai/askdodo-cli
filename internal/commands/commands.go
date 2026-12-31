@@ -26,6 +26,8 @@ type Invocation struct {
 	APIKeyFile                                   string
 	Generate                                     *GenerateOptions
 	Job                                          *JobOptions
+	Modality                                     *ModalityOptions
+	ImageJob                                     *ImageJobOptions
 }
 
 type Handler func(context.Context, Invocation) error
@@ -49,9 +51,10 @@ func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command
 			pricingCommand("compare", "Compare alternatives at the same workload", handler),
 			videoCommand(handler),
 			jobsCommand(handler),
+			chatCommand(handler), imageCommand(handler), audioCommand(handler),
 		},
 		Action: func(context.Context, *cli.Command) error {
-			return fmt.Errorf("choose models, privacy, price, compare, video, or jobs")
+			return fmt.Errorf("choose models, privacy, price, compare, video, jobs, chat, image, or audio")
 		},
 	}
 	configure(root)
