@@ -1,4 +1,4 @@
-// Command askdodo provides catalog discovery and explicitly authorized video operations.
+// Command askdodo provides catalog discovery and explicitly authorized AI requests.
 package main
 
 import (

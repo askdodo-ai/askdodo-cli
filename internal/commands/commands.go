@@ -36,7 +36,7 @@ type Handler func(context.Context, Invocation) error
 func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command {
 	root := &cli.Command{
 		Name:                      "askdodo",
-		Usage:                     "AskDodo model discovery, estimates, and authorized video operations",
+		Usage:                     "AskDodo model discovery, estimates, and explicitly authorized AI requests",
 		Version:                   version,
 		HideVersion:               true,
 		HideHelpCommand:           true,
