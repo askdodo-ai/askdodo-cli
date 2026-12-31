@@ -28,6 +28,7 @@ type Invocation struct {
 	Job                                          *JobOptions
 	Modality                                     *ModalityOptions
 	ImageJob                                     *ImageJobOptions
+	Usage                                        *UsageOptions
 }
 
 type Handler func(context.Context, Invocation) error
@@ -52,9 +53,10 @@ func New(version string, stdout, stderr io.Writer, handler Handler) *cli.Command
 			videoCommand(handler),
 			jobsCommand(handler),
 			chatCommand(handler), imageCommand(handler), audioCommand(handler),
+			usageCommand(handler),
 		},
 		Action: func(context.Context, *cli.Command) error {
-			return fmt.Errorf("choose models, privacy, price, compare, video, jobs, chat, image, or audio")
+			return fmt.Errorf("choose models, privacy, price, compare, video, jobs, chat, image, audio, or usage")
 		},
 	}
 	configure(root)
