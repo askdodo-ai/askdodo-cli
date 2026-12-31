@@ -308,7 +308,10 @@ workflow remains available.
 `--max-tokens` is an output-token allowance, defaulting to 256. It is not a total
 spending cap. With text input, the estimate uses UTF-8 byte length plus a fixed
 32-token message allowance, or the larger explicitly supplied `--input-tokens`
-value. This is a conservative estimate, not exact model tokenization. A preview
+value. This estimates the local user input only. It is not exact tokenization or an
+upper bound: model or gateway overhead is not visible to the client, so actual
+input tokens and charges can be substantially higher. Set `--input-tokens` to a
+larger allowance when you need more reserve, but it is not a hard cap. A preview
 can use `--input-tokens` without text. Execution requires the actual text. An
 executed response reports its finish reason and actual usage when available.
 Missing usage, refusal, truncation, or a tool handoff produces an incomplete

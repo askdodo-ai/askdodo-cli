@@ -96,8 +96,11 @@ preview mode. Image estimates must not read prompts. Keep the three execution
 paths behind the shared budget, real-terminal PAY, or explicit noninteractive
 price-change acceptance gate. No estimate establishes a hard charge ceiling.
 
-Chat's byte-based input allowance is not exact tokenization. Preserve finish
-reasons and usage uncertainty. Images require a unique reference-free single-image
+Chat's byte-based allowance estimates local user input, not exact tokenization
+or an upper bound. The client cannot see model or gateway input overhead, so
+reported usage and actual charges may be substantially higher. An explicit larger
+input-token reserve still is not a hard cap. Preserve finish reasons and usage
+uncertainty. Images require a unique reference-free single-image
 configuration. Save recovery identity before submission and resume existing image
 tasks with `image status` or `image download`; never replace an uncertain job.
 Speech is synchronous TTS only. Preserve the exact UTF-8 input and Unicode code
