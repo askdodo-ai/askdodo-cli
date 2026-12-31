@@ -11,7 +11,7 @@ AskDodo implements its own catalog, quoting, and explicitly authorized video-job
 | `internal/commands` | Command definitions and argument validation. |
 | `internal/catalog` | HTTPS reads, snapshots, model discovery, exact pricing, and privacy conditions. |
 | `internal/output` | Human-readable rendering of the same structured results. |
-| `internal/config` | Credential selection and private key-file handling for authorized commands. |
+| `internal/config` | Separate credential loading and validated non-sensitive preference storage. |
 | `internal/video` | Authorized video quote, submission, retrieval, and media-download boundaries. |
 | `internal/jobs` | Minimal private, atomic local recovery records. |
 | `internal/chat` | Text-route estimates and one non-streaming authorized completion. |
@@ -41,7 +41,7 @@ partial results, invalid input, unavailable catalogs, and the rendered tables.
 
 ## Authorized video quotes
 
-Release `v0.5.0` includes `video quote`. Keep the four anonymous catalog commands
+Release `v1.0.0` includes `video quote`. Keep the four anonymous catalog commands
 (`models`, `privacy`, `price`, and `compare`) independent of credential loading.
 
 The quote boundary is a free authorized `POST /api/v1/video/quote`, with only
@@ -61,7 +61,7 @@ require a separately authorized live check with an API key.
 
 ## Video jobs
 
-Release `v0.5.0` includes generation and recovery. Generation must remain a quote
+Release `v1.0.0` includes generation and recovery. Generation must remain a quote
 preview unless
 `--execute`, a budget, a prompt source, and the payment confirmation are present.
 Noninteractive execution also requires `--accept-price-change` and cannot promise
@@ -91,7 +91,7 @@ own explicit authorization and must not be used as a routine build check.
 
 ## Chat, image, and speech commands
 
-Release `v0.5.0` includes chat, image, and speech previews using current public
+Release `v1.0.0` includes chat, image, and speech previews using current public
 catalogs. Private text is
 read locally when needed for estimation. No credentials or text are uploaded in
 preview mode. Image estimates must not read prompts. Keep the three execution
@@ -119,7 +119,7 @@ network execution is separate from these checks and needs explicit authorization
 
 ## Usage and receipt reads
 
-Release `v0.5.0` includes explicit `usage list`, `usage show`, and `usage summary`. Keep their authenticated read path separate
+Release `v1.0.0` includes explicit `usage list`, `usage show`, and `usage summary`. Keep their authenticated read path separate
 from previews and inference. A request result may suggest a `usage show` command
 but must not run it or claim billing has been checked automatically.
 
@@ -141,6 +141,38 @@ local response inspection without a network transport. Read real usage only with
 separate authorization. Do not expose key IDs, response bodies, prompts, generated
 content, cursors in human diagnostics, or account data unrelated to the query.
 
+## Defaults, diagnostics, and shells
+
+Safe preferences use a fixed allowlist. Read only their specifically named
+variables, never scan the environment or load credential contents to discover
+settings. Preserve explicit arguments over safe environment overrides, file
+values, and built-ins. No stored setting may imply execution, a budget,
+noninteractive consent, a network target, or a private-data path. A missing home
+or optional preference file must not break anonymous commands or help.
+
+Damaged preferences block ordinary actions but leave maintenance commands and
+help available. `doctor` is read-only and offline. It reports unperformed
+credential/network checks rather than guessing account readiness. Shell scripts
+come from command-tree metadata and static built-ins. They never invoke the CLI
+or send user input to a server for suggestions.
+
+Use isolated preferences for local acceptance:
+
+```sh
+configuration_dir="$(mktemp -d)"
+ASKDODO_CONFIG_DIR="$configuration_dir" ./dist/askdodo config init --json
+ASKDODO_CONFIG_DIR="$configuration_dir" ./dist/askdodo doctor --json
+ASKDODO_CONFIG_DIR="$configuration_dir" ./dist/askdodo completion bash > "$configuration_dir/askdodo.bash"
+bash -n "$configuration_dir/askdodo.bash"
+```
+
+Check generated zsh and fish scripts with their installed shell syntax checkers
+as available. The source [automation contract](docs/automation.md) documents
+stable JSON and exits; [batch documentation](docs/batch.md) owns manifest and
+checkpoint semantics. Preserve null/unknown values and partial evidence. Never
+change a failure into a successful empty or zero-valued result to simplify a
+consumer.
+
 ## Local archives
 
 The [GoReleaser v2 configuration](.goreleaser.yml) builds macOS, Linux, and
@@ -161,3 +193,8 @@ Generated archives are written to `dist/`. Use a clean local checkout when packa
 A successful cross-build does not verify execution on another operating system.
 Keep the license notices in every redistributed archive. The notices do not
 assign an open-source license to the entire AskDodo CLI project.
+
+The [distribution guide](docs/distribution.md) describes the GitHub-hosted npm
+wrapper and same-repository Homebrew tap. Package from reviewed release-tag
+archives, verify checksums and embedded versions, and keep all license notices.
+A local packaging rehearsal is separate from publishing.
