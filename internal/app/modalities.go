@@ -33,6 +33,11 @@ func executeModality(ctx context.Context, inv commands.Invocation, stdout io.Wri
 	if err != nil {
 		return code, &commandError{code, err.Error(), "Check the exact model, live catalog conditions, and private input. No paid request was sent."}
 	}
+	if code == 4 && inv.Modality.Execute {
+		prepared.payload["phase"] = "blocked"
+		prepared.payload["complete"] = false
+		prepared.payload["reason"] = "The public estimate exceeds the explicit budget. No credentials were read and no paid request was sent."
+	}
 	if !inv.Modality.Execute || code == 4 {
 		return finishModality(inv, stdout, prepared.payload, code)
 	}
