@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"math/big"
 
 	"github.com/askdodo-ai/askdodo-cli/internal/chat"
 	"github.com/askdodo-ai/askdodo-cli/internal/commands"
@@ -42,6 +44,16 @@ func executePreparedChat(ctx context.Context, inv commands.Invocation, prepared 
 	payload["response"] = map[string]any{"id": response.ID, "model": response.Model, "text": response.Text, "refusal": response.Refusal, "finish_reason": response.FinishReason, "usage_known": response.UsageKnown}
 	if response.UsageKnown {
 		payload["response"].(map[string]any)["usage"] = map[string]any{"input_tokens": response.Usage.InputTokens, "output_tokens": response.Usage.OutputTokens, "total_tokens": response.Usage.TotalTokens}
+		estimated, estimatedOK := new(big.Int).SetString(string(prepared.chatPlan.InputTokens), 10)
+		reported, reportedOK := new(big.Int).SetString(string(response.Usage.InputTokens), 10)
+		if estimatedOK && reportedOK {
+			difference := new(big.Int).Sub(reported, estimated)
+			comparison := map[string]any{"estimated_local_user_input_tokens": prepared.chatPlan.InputTokens, "reported_input_tokens": response.Usage.InputTokens, "reported_minus_estimated_tokens": json.Number(difference.String()), "reported_exceeds_estimate": difference.Sign() > 0}
+			if difference.Sign() > 0 {
+				comparison["warning"] = "Reported input exceeds the local user-input estimate. Gateway/model-added input may contribute; token usage is not a billing receipt."
+			}
+			payload["response"].(map[string]any)["input_usage_comparison"] = comparison
+		}
 	}
 	payload["note"] = "One non-streaming text request was sent. Response usage is actual reported token usage; the public estimate is not the final account charge. No tool continuation or automatic retry was performed."
 	code := 0

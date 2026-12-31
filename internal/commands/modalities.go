@@ -68,7 +68,7 @@ func modalityFlags(kind string) []cli.Flag {
 	}
 	switch kind {
 	case "chat":
-		flags = append(flags, &cli.IntFlag{Name: "max-tokens", Value: 256, Config: cli.IntegerConfig{Base: 10}, Usage: "Maximum output-token allowance; not a total spending cap"}, &cli.StringFlag{Name: "input-tokens", Usage: "Optional input-token allowance; with text, use at least its conservative byte estimate"})
+		flags = append(flags, &cli.IntFlag{Name: "max-tokens", Value: 256, Config: cli.IntegerConfig{Base: 10}, Usage: "Maximum output-token allowance; not a total spending cap"}, &cli.StringFlag{Name: "input-tokens", Usage: "Optional local user-input estimate; with text, use the larger of it and the local byte heuristic. Added gateway/model input can raise usage"})
 		flags = append(flags, privacyFlags()...)
 	case "image":
 		flags = append(flags, &cli.StringFlag{Name: "resolution", Value: "1K", Usage: "Exact published resolution"}, &cli.StringFlag{Name: "jobs-dir", Usage: "Private image-job recovery directory"})

@@ -126,6 +126,7 @@ func prepareModality(ctx context.Context, inv commands.Invocation) (preparedModa
 		conditions["input_tokens"] = plan.InputTokens
 		conditions["max_tokens"] = plan.MaxTokens
 		conditions["input_token_method"] = plan.InputTokenMethod
+		conditions["input_token_scope"] = "Local user text and fixed message allowance only; additional gateway/model input can make actual usage and charges higher."
 		conditions["protocol"] = "chat_completions"
 		conditions["stream"] = false
 		conditions["tools"] = "none"
@@ -219,6 +220,9 @@ func modalityPaymentSummary(payload map[string]any) string {
 		if value, ok := conditions[key]; ok {
 			summary += fmt.Sprintf("\n%s: %v", key, value)
 		}
+	}
+	if payload["kind"] == "chat" {
+		summary += "\nInput-token estimate covers local user text only. Gateway/model-added input is not included; actual input usage and charges can be higher."
 	}
 	return summary
 }

@@ -8,7 +8,7 @@ func renderModality(payload map[string]any) string {
 	lines := []string{title + " · " + label(payload["phase"]), "Model  " + label(conditions["model"]) + " · count 1"}
 	switch payload["kind"] {
 	case "chat":
-		lines = append(lines, "Input-token allowance  "+label(conditions["input_tokens"])+" · maximum output tokens "+label(conditions["max_tokens"]), "Token method  "+label(conditions["input_token_method"]), "Protocol  chat_completions · non-streaming · no tools", "Declared privacy  zero retention "+label(conditions["zero_data_retention"])+" · TEE "+label(conditions["tee"]))
+		lines = append(lines, "Estimated local user-input tokens  "+label(conditions["input_tokens"])+" · maximum output tokens "+label(conditions["max_tokens"]), "Token method  "+label(conditions["input_token_method"]), label(conditions["input_token_scope"]), "Protocol  chat_completions · non-streaming · no tools", "Declared privacy  zero retention "+label(conditions["zero_data_retention"])+" · TEE "+label(conditions["tee"]))
 	case "image_generation":
 		lines = append(lines, "Resolution  "+label(conditions["resolution"])+" · no reference media")
 	case "audio_speech":
@@ -33,6 +33,12 @@ func renderModality(payload map[string]any) string {
 		}
 		if usage := object(response["usage"]); len(usage) > 0 {
 			lines = append(lines, "Reported tokens  input "+label(usage["input_tokens"])+" · output "+label(usage["output_tokens"])+" · total "+label(usage["total_tokens"]))
+		}
+		if comparison := object(response["input_usage_comparison"]); len(comparison) > 0 {
+			lines = append(lines, "Input comparison  local estimate "+label(comparison["estimated_local_user_input_tokens"])+" · reported "+label(comparison["reported_input_tokens"])+" · difference "+label(comparison["reported_minus_estimated_tokens"]))
+			if comparison["warning"] != nil {
+				lines = append(lines, "Review  "+label(comparison["warning"]))
+			}
 		}
 	}
 	if output := object(payload["output"]); len(output) > 0 {

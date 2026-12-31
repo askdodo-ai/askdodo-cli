@@ -24,8 +24,8 @@ type Plan struct {
 }
 
 // Prepare never reads credentials or calls inference. Prompt content stays local.
-// The byte bound includes a fixed message allowance and is explicitly an estimate,
-// not exact tokenization or a guarantee about provider-added hidden input.
+// The local byte heuristic covers user input and a fixed message allowance only.
+// Gateway/model-added input is not included and can increase reported usage.
 func Prepare(rows []map[string]any, opts Options, prompt string) (Plan, error) {
 	if opts.Model == "" || opts.MaxTokens <= 0 || opts.MaxTokens > 1000000 {
 		return Plan{}, problem("invalid_request", "invalid_parameters")
@@ -60,7 +60,7 @@ func Prepare(rows []map[string]any, opts Options, prompt string) (Plan, error) {
 		return Plan{}, problem("catalog_unknown", "chat_protocol_not_supported")
 	}
 	count := new(big.Int)
-	method := "explicit allowance"
+	method := "explicit local user-input estimate; additional gateway/model input is not included"
 	if opts.InputTokens != "" {
 		if _, ok := count.SetString(string(opts.InputTokens), 10); !ok || count.Sign() < 0 {
 			return Plan{}, problem("invalid_request", "invalid_input_allowance")
@@ -71,9 +71,9 @@ func Prepare(rows []map[string]any, opts Options, prompt string) (Plan, error) {
 		if bound.Cmp(count) > 0 {
 			count = bound
 		}
-		method = "UTF-8 bytes plus 32 message tokens; conservative estimate, not exact tokenization"
+		method = "local user-input estimate: UTF-8 bytes plus 32 message tokens; not exact tokenization or total input usage"
 		if opts.InputTokens != "" {
-			method = "maximum of explicit allowance and UTF-8 bytes plus 32 message tokens; estimate, not exact tokenization"
+			method = "maximum of explicit local estimate and UTF-8 bytes plus 32 message tokens; additional gateway/model input is not included"
 		}
 	}
 	if count.Sign() == 0 {
