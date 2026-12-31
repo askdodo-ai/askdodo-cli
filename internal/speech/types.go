@@ -31,14 +31,16 @@ func (plan Plan) unchanged() bool {
 }
 
 type Response struct {
-	Path      string
-	Bytes     int64
-	FetchedAt string
+	Path             string
+	BillingRequestID string
+	Bytes            int64
+	FetchedAt        string
 }
 
 // Error never includes private text, keys, URLs, or upstream response bodies.
 type Error struct {
 	Kind, Code          string
+	BillingRequestID    string
 	HTTPStatus          int
 	SubmissionUncertain bool
 }

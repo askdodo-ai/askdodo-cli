@@ -17,6 +17,7 @@ const Endpoint = "https://gateway.askdodo.com/api/v1/chat/completions"
 
 type Error struct {
 	Kind, Code          string
+	BillingRequestID    string
 	HTTPStatus          int
 	SubmissionUncertain bool
 }
@@ -42,6 +43,7 @@ func problem(kind, code string) *Error { return &Error{Kind: kind, Code: code} }
 type Usage struct{ InputTokens, OutputTokens, TotalTokens json.Number }
 type Response struct {
 	ID, Model, Text, Refusal, FinishReason, FetchedAt string
+	BillingRequestID                                  string
 	Usage                                             Usage
 	Complete, UsageKnown                              bool
 }
@@ -55,7 +57,7 @@ func NewClient() *Client { return &Client{Timeout: 120 * time.Second} }
 
 // Execute performs exactly one non-streaming user-message request. It never
 // invokes tools, follows redirects, or replays an uncertain paid operation.
-func (client *Client) Execute(ctx context.Context, key, prompt string, plan Plan) (Response, error) {
+func (client *Client) Execute(ctx context.Context, key, prompt string, plan Plan) (result Response, executeErr error) {
 	if strings.TrimSpace(prompt) == "" || !utf8.ValidString(prompt) || len(prompt) > 1024*1024 || plan.MaxTokens <= 0 {
 		return Response{}, problem("invalid_request", "invalid_input")
 	}
@@ -90,12 +92,24 @@ func (client *Client) Execute(ctx context.Context, key, prompt string, plan Plan
 	}
 	httpClient := &http.Client{Transport: transport, Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := httpClient.Do(request)
+	if response != nil {
+		identifier := billingRequestID(response.Header)
+		defer func() {
+			result.BillingRequestID = identifier
+			if failure, ok := executeErr.(*Error); ok {
+				failure.BillingRequestID = identifier
+			}
+		}()
+	}
 	if err != nil {
 		kind := "network"
 		if ctx.Err() != nil {
 			kind = "canceled"
 		}
 		return Response{}, &Error{Kind: kind, Code: "request_unconfirmed", SubmissionUncertain: true}
+	}
+	if response.Body == nil {
+		return Response{}, &Error{Kind: "invalid_response", Code: "response_unconfirmed", HTTPStatus: response.StatusCode, SubmissionUncertain: true}
 	}
 	defer response.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(response.Body, 4*1024*1024+1))

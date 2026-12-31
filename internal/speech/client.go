@@ -20,7 +20,7 @@ const maxAudioBytes = 64 * 1024 * 1024
 
 // Speak makes one synchronous paid request. Callers own the budget/confirmation
 // gate. A failed or interrupted request must never be retried automatically.
-func (client *Client) Speak(ctx context.Context, key string, plan Plan, input string, output *Output) (Response, error) {
+func (client *Client) Speak(ctx context.Context, key string, plan Plan, input string, output *Output) (result Response, executeErr error) {
 	if !plan.unchanged() || plan.digest != sha256.Sum256([]byte(input)) || !modelPattern.MatchString(plan.Model) {
 		return Response{}, invalid("estimate_changed")
 	}
@@ -61,6 +61,15 @@ func (client *Client) Speak(ctx context.Context, key string, plan Plan, input st
 	}
 	httpClient := &http.Client{Transport: transport, Timeout: 180 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := httpClient.Do(request)
+	if response != nil {
+		identifier := billingRequestID(response.Header)
+		defer func() {
+			result.BillingRequestID = identifier
+			if failure, ok := executeErr.(*Error); ok {
+				failure.BillingRequestID = identifier
+			}
+		}()
+	}
 	if err != nil {
 		return Response{}, uncertain("request_failed")
 	}
