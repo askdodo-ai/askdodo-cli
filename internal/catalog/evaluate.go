@@ -23,12 +23,12 @@ func validate(opts Options, rows []Object) (int, error) {
 		return 2, fmt.Errorf("unsupported command")
 	}
 	switch opts.Type {
-	case "text", "video", "all":
+	case "text", "video", "image", "audio", "all":
 	default:
 		return 2, fmt.Errorf("unsupported model type")
 	}
 	if (opts.Command == "price" || opts.Command == "compare") && opts.Type == "all" {
-		return 2, fmt.Errorf("pricing requires a text or video type")
+		return 2, fmt.Errorf("pricing requires one model type")
 	}
 	if opts.Command != "models" && len(opts.IDs) == 0 {
 		return 2, fmt.Errorf("at least one exact model ID is required")
@@ -41,7 +41,7 @@ func validate(opts Options, rows []Object) (int, error) {
 			return 2, fmt.Errorf("model IDs must be nonempty strings")
 		}
 	}
-	if opts.Type == "video" && (opts.RequireZDR || opts.RequireTEE) {
+	if opts.Type != "text" && (opts.RequireZDR || opts.RequireTEE) {
 		return 2, fmt.Errorf("privacy requirements apply to text API routes only")
 	}
 	for _, field := range []struct {
@@ -176,6 +176,9 @@ func evaluateInspection(opts Options, selected []Object, conditions Object) (Obj
 }
 
 func evaluatePricing(opts Options, selected []Object, conditions Object, budget *big.Rat) (Object, int, error) {
+	if opts.Type == "image" || opts.Type == "audio" {
+		return evaluateMediaPricing(opts, selected, conditions, budget)
+	}
 	conditions["budget_usd"] = nil
 	if budget != nil {
 		conditions["budget_usd"] = usd(budget)

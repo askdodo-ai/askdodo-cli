@@ -18,6 +18,8 @@ type Options struct {
 	RequireZDR, RequireTEE, Audio                             bool
 	Seconds                                                   []int
 	Clips, InputTokens, OutputTokens, Requests                json.Number
+	Voice, Format                                             string
+	SpeechInput                                               string `json:"-"`
 }
 
 const privacyNote = "Published inference prompt/response claims only. Uploaded files, generated media, " +
@@ -48,16 +50,41 @@ func same(a, b any) bool {
 	return false
 }
 func rowType(row Object) (string, error) {
+	inferred := ""
 	if _, ok := row["dodo"]; ok {
-		return "text", nil
+		inferred = "text"
+	} else {
+		switch row["capability"] {
+		case "t2i", "i2i":
+			inferred = "image"
+		case "tts", "stt", "t2a", "voice_design":
+			inferred = "audio"
+		case "t2v", "i2v", "v2v":
+			inferred = "video"
+		}
 	}
-	for _, field := range []string{"capability", "input_kind", "resolution", "durations"} {
+	if declared, exists := row["type"]; exists {
+		value, ok := declared.(string)
+		if !ok || (value != "text" && value != "video" && value != "image" && value != "audio") {
+			return "", fmt.Errorf("invalid catalog model type")
+		}
+		if inferred != "" && inferred != value {
+			return "", fmt.Errorf("conflicting catalog model type and capability")
+		}
+		return value, nil
+	}
+	if inferred != "" {
+		return inferred, nil
+	}
+	// Preserve older video snapshots that predate explicit type/capability fields.
+	for _, field := range []string{"resolution", "durations"} {
 		if _, ok := row[field]; ok {
 			return "video", nil
 		}
 	}
-	return "", fmt.Errorf("catalog row has no recognizable text or video metadata")
+	return "", fmt.Errorf("catalog row has no recognizable model metadata")
 }
+
 func integer(value any) (*big.Int, bool) {
 	var raw string
 	switch v := value.(type) {
@@ -147,3 +174,6 @@ func unknown(item Object, reason string, status ...string) Object {
 }
 
 func countValue(value json.Number) *big.Int { n, _ := integer(value); return n }
+
+func (Options) String() string   { return "catalog.Options[private input redacted]" }
+func (Options) GoString() string { return "catalog.Options[private input redacted]" }

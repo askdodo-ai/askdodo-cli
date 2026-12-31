@@ -15,6 +15,32 @@ func sortedKeys(object Object) []string {
 	return keys
 }
 func inspect(opts Options, rows []Object) ([]Object, error) {
+	if opts.Command == "models" && opts.Type == "all" {
+		results := []Object{}
+		for _, kind := range []string{"text", "video", "image", "audio"} {
+			selected := []Object{}
+			for _, row := range rows {
+				typ, _ := rowType(row)
+				if typ == kind {
+					selected = append(selected, row)
+				}
+			}
+			local := opts
+			local.Type = kind
+			items, err := inspect(local, selected)
+			if err != nil {
+				return nil, err
+			}
+			results = append(results, items...)
+		}
+		sort.SliceStable(results, func(i, j int) bool {
+			if results[i]["id"] == results[j]["id"] {
+				return text(results[i]["type"]) < text(results[j]["type"])
+			}
+			return text(results[i]["id"]) < text(results[j]["id"])
+		})
+		return results, nil
+	}
 	results := []Object{}
 	ids := uniqueStrings(opts.IDs)
 	if len(ids) == 0 {
