@@ -64,6 +64,12 @@ func handleError(stderr io.Writer, err error) int {
 }
 
 func execute(ctx context.Context, inv commands.Invocation, stdout io.Writer) (int, error) {
+	if inv.Modality != nil {
+		return executeModality(ctx, inv, stdout)
+	}
+	if inv.ImageJob != nil {
+		return executeImageJob(ctx, inv, stdout)
+	}
 	if inv.Generate != nil {
 		return executeGenerate(ctx, inv, stdout)
 	}

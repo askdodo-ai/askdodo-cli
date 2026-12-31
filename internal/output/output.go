@@ -13,6 +13,10 @@ import (
 // Render returns human-readable output without a trailing newline.
 func Render(payload map[string]any) string {
 	switch payload["kind"] {
+	case "chat", "image_generation", "audio_speech":
+		return renderModality(payload)
+	case "image_job_status", "image_job_download":
+		return renderImageJob(payload)
 	case "video_generation":
 		return renderGeneration(payload)
 	case "local_jobs":

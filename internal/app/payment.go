@@ -62,6 +62,16 @@ func readPrivatePrompt(ctx context.Context, options commands.GenerateOptions, ex
 // Payment confirmation comes only from the controlling terminal, never stdin.
 // Piped prompt text and --json cannot substitute for typing the exact word PAY.
 func confirmPayment(ctx context.Context, payload map[string]any, expires time.Time) (bool, error) {
+	conditions, _ := payload["conditions"].(map[string]any)
+	results, _ := payload["results"].([]map[string]any)
+	if len(results) != 1 {
+		return false, fmt.Errorf("The quote cannot be confirmed safely.")
+	}
+	summary := fmt.Sprintf("PAID VIDEO SUBMISSION\nModel: %s\nDuration: %v seconds\nResolution: %s\nOutputs: 1\nQuoted unit USD: %v\nQuoted total USD: %v\nBudget USD: %v", conditions["model"], conditions["duration_seconds"], conditions["resolution"], results[0]["unit_usd"], results[0]["total_usd"], conditions["budget_usd"])
+	return confirmPaidSummary(ctx, summary, expires)
+}
+
+func confirmPaidSummary(ctx context.Context, summary string, expires time.Time) (bool, error) {
 	path := "/dev/tty"
 	if runtime.GOOS == "windows" {
 		path = "CONIN$"
@@ -84,12 +94,7 @@ func confirmPayment(ctx context.Context, payload map[string]any, expires time.Ti
 		defer console.Close()
 		writer = console
 	}
-	conditions, _ := payload["conditions"].(map[string]any)
-	results, _ := payload["results"].([]map[string]any)
-	if len(results) != 1 {
-		return false, fmt.Errorf("The quote cannot be confirmed safely.")
-	}
-	_, err = fmt.Fprintf(writer, "PAID VIDEO SUBMISSION\nModel: %s\nDuration: %v seconds\nResolution: %s\nOutputs: 1\nQuoted unit USD: %v\nQuoted total USD: %v\nBudget USD: %v\nThe quote is not locked. This check is not a server-enforced spending cap; the final charge may change.\nType PAY to authorize one paid request (quote expires in %d seconds): ", conditions["model"], conditions["duration_seconds"], conditions["resolution"], results[0]["unit_usd"], results[0]["total_usd"], conditions["budget_usd"], max(0, int(time.Until(expires).Seconds())))
+	_, err = fmt.Fprintf(writer, "%s\nThe estimate is not locked. This check is not a server-enforced spending cap; the final charge may change.\nType PAY to authorize one paid request (estimate expires in %d seconds): ", summary, max(0, int(time.Until(expires).Seconds())))
 	if err != nil {
 		return false, fmt.Errorf("Payment confirmation could not be displayed; no job was submitted.")
 	}
