@@ -39,7 +39,7 @@ partial results, invalid input, unavailable catalogs, and the rendered tables.
 
 ## Authorized video quotes
 
-Release `v0.3.0` includes `video quote`. Keep the four anonymous catalog commands
+Release `v0.4.0` includes `video quote`. Keep the four anonymous catalog commands
 (`models`, `privacy`, `price`, and `compare`) independent of credential loading.
 
 The quote boundary is a free authorized `POST /api/v1/video/quote`, with only
@@ -59,7 +59,7 @@ require a separately authorized live check with an API key.
 
 ## Video jobs
 
-Release `v0.3.0` includes generation and recovery. Generation must remain a quote
+Release `v0.4.0` includes generation and recovery. Generation must remain a quote
 preview unless
 `--execute`, a budget, a prompt source, and the payment confirmation are present.
 Noninteractive execution also requires `--accept-price-change` and cannot promise
@@ -87,10 +87,10 @@ private record directories, and blocked networking. Verify that anonymous catalo
 commands and local listing do not load credentials. Paid execution requires its
 own explicit authorization and must not be used as a routine build check.
 
-## Development multimodal commands
+## Chat, image, and speech commands
 
-Published `v0.3.0` remains the release baseline. Source `0.4.0-dev` adds chat,
-image, and speech previews using only current public catalogs. Private text is
+Release `v0.4.0` includes chat, image, and speech previews using current public
+catalogs. Private text is
 read locally when needed for estimation. No credentials or text are uploaded in
 preview mode. Image estimates must not read prompts. Keep the three execution
 paths behind the shared budget, real-terminal PAY, or explicit noninteractive

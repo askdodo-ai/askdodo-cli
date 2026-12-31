@@ -1,12 +1,10 @@
 # AskDodo CLI
 
-Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.3.0 adds explicitly authorized video generation and recovery to anonymous catalog estimates and free authorized video quotes. Generation defaults to a free preview and submits nothing unless you explicitly execute it.
+Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.4.0 supports anonymous catalog estimates, chat, images, speech, and explicitly authorized video generation with recovery. Generation defaults to a free preview and submits nothing unless you explicitly execute it.
 
 The `models`, `privacy`, `price`, and `compare` commands need no API key and do not read credentials. `video quote` requires an API key and returns a current API quote without locking a future price.
 
-The published release is **v0.3.0**. The generation workflow below distinguishes a free preview from an explicitly authorized paid submission.
-
-Source development **v0.4.0-dev** adds chat, image generation, and speech commands. Their defaults are public-catalog previews without credentials or private-input uploads. They are not included in the v0.3.0 downloads.
+The published release is **v0.4.0**. Chat, image, and speech commands default to public-catalog previews without credentials or private-input uploads. Video generation defaults to a free authorized quote. Paid execution always requires explicit authorization.
 
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
@@ -18,10 +16,10 @@ askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
 
 A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.10 for the standard route and $9.30 for Flash. Only Flash fits that budget. These are alternative workloads, not a combined purchase. Run the command for current catalog estimates and check the [official video price table](https://askdodo.com/askdodo-api/pricing/video/). This historical example does not compare quality, speed, or success rates.
 
-## Install v0.3.0
+## Install v0.4.0
 
 Download the archive for your computer and `checksums.txt` from the
-[v0.3.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.3.0).
+[v0.4.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.4.0).
 Use the platform and architecture in the archive filename to choose a build.
 
 | Computer | Filename contains | Archive format |
@@ -47,7 +45,7 @@ Verify the installed version.
 askdodo --version
 ```
 
-The output should be `askdodo 0.3.0`. The executable needs no Python or Go runtime.
+The output should be `askdodo 0.4.0`. The executable needs no Python or Go runtime.
 
 ## Install from a local checkout
 
@@ -142,8 +140,7 @@ authorization failure produces an error, never a substitute catalog quote.
 ### Choose a credential source
 
 Credentials are used by video quotes and video-generation previews, paid
-submissions, status retrieval, and download retrieval. The v0.4 chat, image, and
-speech previews do not read credentials. `jobs list` and the four anonymous catalog
+submissions, status retrieval, and download retrieval. Chat, image, and speech previews do not read credentials. `jobs list` and the four anonymous catalog
 commands do not read credentials. Set a nonempty `ASKDODO_API_KEY` in your process
 environment, or keep a raw API key in a private file. File contents
 must be the key itself, not JSON or a shell assignment. Avoid putting a key
@@ -280,18 +277,18 @@ UUID. Local states include `prepared`, `submitting`, `submitted`,
 `prompt_read: false`. Neither `price_locked` nor `strict_spending_cap` becomes
 true during generation.
 
-## Development version only — chat, images, and speech
+## Chat, images, and speech
 
-These examples require a local **v0.4.0-dev** build. They use current public
-catalogs and do not read an API key, upload text, or submit paid work.
+These previews use current public catalogs. They do not read an API key, upload
+text, or submit paid work.
 
 ```sh
-printf '%s' 'Hello from AskDodo.' | ./dist/askdodo chat deepseek-v4-1-flash-u-p \
+printf '%s' 'Hello from AskDodo.' | askdodo chat deepseek-v4-1-flash-u-p \
   --prompt-stdin --max-tokens 64 --require-zdr --json
 
-./dist/askdodo image generate chroma-u-p --resolution 1K --json
+askdodo image generate chroma-u-p --resolution 1K --json
 
-printf '%s' 'Hello from AskDodo.' | ./dist/askdodo audio speech chatterbox-hd \
+printf '%s' 'Hello from AskDodo.' | askdodo audio speech chatterbox-hd \
   --prompt-stdin --voice Aurora --format wav --json
 ```
 
@@ -317,8 +314,7 @@ executed response reports its finish reason and actual usage when available.
 Executed JSON can include `response.input_usage_comparison` to compare the local
 allowance with reported input usage and flag excess usage. Missing usage, refusal,
 truncation, or a tool handoff produces an incomplete result rather than automatic
-continuation. Privacy requirements are checked
-against the exact route's declared fields.
+continuation. Privacy requirements are checked against the exact route's declared fields.
 
 `image generate` estimates one reference-free text-to-image result at the exact
 published resolution, defaulting to `1K`. Missing or ambiguous configurations
@@ -341,12 +337,11 @@ account charge, or duration guarantee.
 
 ### Explicit execution and recovery
 
-All three new commands stay in preview mode unless `--execute` is present.
+These commands stay in preview mode unless `--execute` is present.
 Both execution paths require `--execute`, `--budget-usd`, and actual input.
 Choose one confirmation path: type `PAY` on a real terminal, or explicitly
 provide `--accept-price-change` for noninteractive execution. `--json` does not
-waive confirmation. Estimates
-expire locally after 60 seconds. No estimate locks a price or provides a
+waive confirmation. Estimates expire locally after 60 seconds. No estimate locks a price or provides a
 server-enforced spending cap. Paid requests are never automatically replayed.
 
 Speech execution also requires a new `--output` path. Its destination is checked
@@ -364,8 +359,8 @@ request. Retain the actual server image-job ID when returned. Resume it with the
 image commands and the same `--jobs-dir` if you selected a custom record location.
 
 ```sh
-./dist/askdodo image status LOCAL_OR_SERVER_JOB_ID --wait 60
-./dist/askdodo image download LOCAL_OR_SERVER_JOB_ID --wait 60 --output ./image.png
+askdodo image status LOCAL_OR_SERVER_JOB_ID --wait 60
+askdodo image download LOCAL_OR_SERVER_JOB_ID --wait 60 --output ./image.png
 ```
 
 The default image records live in `askdodo/image-jobs` under the platform's user
@@ -400,11 +395,11 @@ A partial comparison preserves successful rows, explains unsuccessful rows, sets
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Complete result with a qualifying candidate in every workload group. |
-| `2` | Invalid command or arguments. |
-| `3` | Missing or ambiguous catalog information, or a partial result. |
-| `4` | Complete evaluation finds a workload group with no qualifying candidate. |
-| `5` | Network, authorization, catalog, or quote-response failure. |
+| `0` | Successful operation. Inspect job-completion and usage fields. |
+| `2` | Invalid arguments, credential configuration, or unavailable confirmation. |
+| `3` | Unknown estimate, incomplete result, pending job, or bounded-wait expiry. |
+| `4` | Budget, privacy, or payment-confirmation rejection. |
+| `5` | Service, network, local-record, download, or output failure. |
 
 Unknown information takes precedence over a definitive rejection. A partial comparison exits 3 even if none of its known rows qualifies. A price over budget is still shown. The budget does not authorize a purchase.
 
@@ -439,7 +434,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-Version 0.3.0 supports model discovery, video and text cost estimation, declared text-route privacy checks, free authorized video quotes, explicitly authorized video generation, recovery, and downloads. The source v0.4.0-dev commands above add chat, reference-free image generation, and TTS. Other audio operations remain outside this version.
+Version 0.4.0 supports catalog discovery and estimates, declared text-route privacy checks, chat, reference-free image generation, TTS, video quotes and generation, and image/video job recovery and downloads. Other audio operations remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
