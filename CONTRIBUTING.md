@@ -41,7 +41,7 @@ partial results, invalid input, unavailable catalogs, and the rendered tables.
 
 ## Authorized video quotes
 
-Release `v0.4.0` includes `video quote`. Keep the four anonymous catalog commands
+Release `v0.5.0` includes `video quote`. Keep the four anonymous catalog commands
 (`models`, `privacy`, `price`, and `compare`) independent of credential loading.
 
 The quote boundary is a free authorized `POST /api/v1/video/quote`, with only
@@ -61,7 +61,7 @@ require a separately authorized live check with an API key.
 
 ## Video jobs
 
-Release `v0.4.0` includes generation and recovery. Generation must remain a quote
+Release `v0.5.0` includes generation and recovery. Generation must remain a quote
 preview unless
 `--execute`, a budget, a prompt source, and the payment confirmation are present.
 Noninteractive execution also requires `--accept-price-change` and cannot promise
@@ -91,7 +91,7 @@ own explicit authorization and must not be used as a routine build check.
 
 ## Chat, image, and speech commands
 
-Release `v0.4.0` includes chat, image, and speech previews using current public
+Release `v0.5.0` includes chat, image, and speech previews using current public
 catalogs. Private text is
 read locally when needed for estimation. No credentials or text are uploaded in
 preview mode. Image estimates must not read prompts. Keep the three execution
@@ -117,10 +117,9 @@ voice/format, mixed input sources, budget rejection, existing output files, and
 malformed IDs must produce safe diagnostics without input or key echoes. Paid
 network execution is separate from these checks and needs explicit authorization.
 
-## Development usage and receipt reads
+## Usage and receipt reads
 
-The public release remains `v0.4.0`. Source `0.5.0-dev` adds explicit `usage list`,
-`usage show`, and `usage summary`. Keep their authenticated read path separate
+Release `v0.5.0` includes explicit `usage list`, `usage show`, and `usage summary`. Keep their authenticated read path separate
 from previews and inference. A request result may suggest a `usage show` command
 but must not run it or claim billing has been checked automatically.
 

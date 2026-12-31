@@ -1,12 +1,12 @@
 # AskDodo CLI
 
-Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.4.0 supports anonymous catalog estimates, chat, images, speech, and explicitly authorized video generation with recovery. Generation defaults to a free preview and submits nothing unless you explicitly execute it.
+Check whether an API workload fits your budget and which text routes meet your stated privacy requirements. Version 0.5.0 supports catalog estimates, chat, images, speech, explicitly authorized video generation with recovery, and explicit usage receipts. Generation defaults to a free preview and submits nothing unless you explicitly execute it.
 
 The `models`, `privacy`, `price`, and `compare` commands need no API key and do not read credentials. `video quote` requires an API key and returns a current API quote without locking a future price.
 
-The published release is **v0.4.0**. Chat, image, and speech commands default to public-catalog previews without credentials or private-input uploads. Video generation defaults to a free authorized quote. Paid execution always requires explicit authorization.
+The published release is **v0.5.0**. Chat, image, and speech commands default to public-catalog previews without credentials or private-input uploads. Video generation defaults to a free authorized quote. Paid execution always requires explicit authorization.
 
-Source development **v0.5.0-dev** adds explicit usage and receipt reads. Those commands are not included in the v0.4.0 downloads and are never run automatically after inference.
+Usage and receipt commands read existing records only when explicitly invoked. They are never run automatically after inference.
 
 For example, can $10 cover ten 5-second, 720p Seedance 2.5 videos with sound and no reference media?
 
@@ -18,10 +18,10 @@ askdodo compare video seedance-2-5-u seedance-2-5-flash-u \
 
 A catalog snapshot observed on **December 30, 2026 at 11:34:27 UTC** gives $14.10 for the standard route and $9.30 for Flash. Only Flash fits that budget. These are alternative workloads, not a combined purchase. Run the command for current catalog estimates and check the [official video price table](https://askdodo.com/askdodo-api/pricing/video/). This historical example does not compare quality, speed, or success rates.
 
-## Install v0.4.0
+## Install v0.5.0
 
 Download the archive for your computer and `checksums.txt` from the
-[v0.4.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.4.0).
+[v0.5.0 release](https://github.com/askdodo-ai/askdodo-cli/releases/tag/v0.5.0).
 Use the platform and architecture in the archive filename to choose a build.
 
 | Computer | Filename contains | Archive format |
@@ -47,7 +47,7 @@ Verify the installed version.
 askdodo --version
 ```
 
-The output should be `askdodo 0.4.0`. The executable needs no Python or Go runtime.
+The output should be `askdodo 0.5.0`. The executable needs no Python or Go runtime.
 
 ## Install from a local checkout
 
@@ -143,7 +143,7 @@ authorization failure produces an error, never a substitute catalog quote.
 
 Credentials are used by video quotes and video-generation previews, paid
 submissions, status retrieval, download retrieval, and explicitly invoked usage
-reads in source development. Chat, image, and speech previews do not read credentials. `jobs list` and the four anonymous catalog
+reads. Chat, image, and speech previews do not read credentials. `jobs list` and the four anonymous catalog
 commands do not read credentials. Set a nonempty `ASKDODO_API_KEY` in your process
 environment, or keep a raw API key in a private file. File contents
 must be the key itself, not JSON or a shell assignment. Avoid putting a key
@@ -406,19 +406,19 @@ A partial comparison preserves successful rows, explains unsuccessful rows, sets
 
 Unknown information takes precedence over a definitive rejection. A partial comparison exits 3 even if none of its known rows qualifies. A price over budget is still shown. The budget does not authorize a purchase.
 
-## Development version only — usage and receipts
+## Usage and receipts
 
-This section requires a local **v0.5.0-dev** build. `usage list`, `usage show`,
-and `usage summary` read existing records for the calling API key. They require
+`usage list`, `usage show`, and `usage summary` read existing records for the
+calling API key. They require
 a configured credential source but do not submit inference, change account
 limits, or fetch your balance. Catalog previews and completed inference requests
 do not trigger these reads automatically.
 
 ```sh
-./dist/askdodo usage list --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z \
+askdodo usage list --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z \
   --model chatterbox-hd --type AUDIO --limit 20 --json
-./dist/askdodo usage show REQUEST_UUID --estimate-usd 0.01 --budget-usd 0.02 --json
-./dist/askdodo usage summary --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z \
+askdodo usage show REQUEST_UUID --estimate-usd 0.01 --budget-usd 0.02 --json
+askdodo usage summary --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z \
   --type AUDIO --json
 ```
 
@@ -512,7 +512,7 @@ Offline mode does not fetch a replacement catalog. Output preserves the snapshot
 
 ## Scope and attribution
 
-Version 0.4.0 supports catalog discovery and estimates, declared text-route privacy checks, chat, reference-free image generation, TTS, video quotes and generation, and image/video job recovery and downloads. Other audio operations remain outside this version.
+Version 0.5.0 supports catalog discovery and estimates, declared text-route privacy checks, chat, reference-free image generation, TTS, video quotes and generation, image/video recovery and downloads, and explicit current-key usage and receipts. Other audio operations remain outside this version.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Go package layout, local checks, and offline packaging.
 
