@@ -53,6 +53,7 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 		}
 		return stoppedImage(inv, stdout, payload, reason, code)
 	}
+	attachBillingReference(payload, "")
 	payload["submission_attempted"] = true
 	payload["request_attempted"] = true
 	payload["phase"] = "submitting"
@@ -75,6 +76,7 @@ func executePreparedImage(ctx context.Context, inv commands.Invocation, prepared
 	}
 	payload["source"] = image.GenerateEndpoint
 	payload["fetched_at"] = response.FetchedAt
+	attachBillingReference(payload, response.JobID)
 	payload["job_status"] = response.Status
 	payload["note"] = "One image request was submitted once. The public catalog estimate is not a billing receipt. Resume this saved task with image status or image download; do not repeat generation to recover it."
 	setImageRecovery(payload, record, response.JobID, inv.Modality.JobsDir)

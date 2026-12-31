@@ -64,6 +64,9 @@ func handleError(stderr io.Writer, err error) int {
 }
 
 func execute(ctx context.Context, inv commands.Invocation, stdout io.Writer) (int, error) {
+	if inv.Usage != nil {
+		return executeUsage(ctx, inv, stdout)
+	}
 	if inv.Modality != nil {
 		return executeModality(ctx, inv, stdout)
 	}

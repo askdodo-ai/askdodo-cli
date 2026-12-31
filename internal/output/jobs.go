@@ -22,6 +22,7 @@ func renderGeneration(payload map[string]any) string {
 	if err := object(payload["error"]); len(err) > 0 {
 		lines = append(lines, "API error  "+label(err["kind"])+" · "+label(err["code"])+" · HTTP "+label(err["http_status"]))
 	}
+	lines = append(lines, billingReferenceLines(payload)...)
 	if payload["note"] != nil {
 		lines = append(lines, label(payload["note"]))
 	}
@@ -63,6 +64,7 @@ func renderJob(payload map[string]any) string {
 	if download := object(payload["download"]); len(download) > 0 {
 		lines = append(lines, "Saved  "+label(download["path"])+" · "+label(download["bytes"])+" bytes")
 	}
+	lines = append(lines, billingReferenceLines(payload)...)
 	if payload["note"] != nil {
 		lines = append(lines, label(payload["note"]))
 	}

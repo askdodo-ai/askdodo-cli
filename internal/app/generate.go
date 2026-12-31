@@ -116,6 +116,7 @@ func submitOnce(ctx context.Context, inv commands.Invocation, credential config.
 		}
 		return generationInputStopped(stdout, inv, payload, errQuoteExpired)
 	}
+	attachBillingReference(payload, "")
 	payload["submission_attempted"] = true
 	// Exactly one Queue call. A timeout, unknown result, or checkpoint failure is
 	// resolved with status/recovery operations, never by resubmitting this request.
@@ -128,6 +129,7 @@ func submitOnce(ctx context.Context, inv commands.Invocation, credential config.
 	payload["generation_state"] = "submitted"
 	payload["source"] = video.QueueEndpoint
 	payload["fetched_at"] = queued.FetchedAt
+	attachBillingReference(payload, queued.QueueID)
 	payload["note"] = "One paid request was submitted once. The quoted amount is not a guaranteed final charge. Use jobs status or jobs download with the saved identity; do not repeat generate to recover this job."
 	setRecovery(payload, record, queued.Model, queued.QueueID)
 	if _, err = store.Bind(record.ID, queued.Model, queued.QueueID); err != nil {

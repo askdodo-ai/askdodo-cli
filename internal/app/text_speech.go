@@ -18,6 +18,7 @@ func markModalityAttempt(payload map[string]any, endpoint string) {
 	payload["submitted"] = nil
 	payload["input_uploaded"] = nil
 	payload["phase"] = "submission_unknown"
+	attachBillingReference(payload, "")
 	payload["complete"] = false
 	payload["note"] = "One paid request was attempted once. An estimate is not a final charge; inspect account Usage before any new attempt. The command never retries paid requests automatically."
 }
@@ -28,6 +29,7 @@ func executePreparedChat(ctx context.Context, inv commands.Invocation, prepared 
 	response, err := chat.NewClient().Execute(ctx, key, prepared.input, *prepared.chatPlan)
 	if err != nil {
 		if value, ok := err.(*chat.Error); ok {
+			attachBillingReference(payload, value.BillingRequestID)
 			payload["error"] = map[string]any{"kind": value.Kind, "code": value.Code, "http_status": value.HTTPStatus, "submission_uncertain": value.SubmissionUncertain}
 			if !value.SubmissionUncertain {
 				payload["submitted"] = false
@@ -36,12 +38,13 @@ func executePreparedChat(ctx context.Context, inv commands.Invocation, prepared 
 		payload["reason"] = "The chat outcome could not be confirmed. No automatic replay was made; inspect account Usage."
 		return finishModality(inv, stdout, payload, 5)
 	}
+	attachBillingReference(payload, response.BillingRequestID)
 	payload["submitted"] = true
 	payload["input_uploaded"] = true
 	payload["phase"] = "completed"
 	payload["fetched_at"] = response.FetchedAt
 	payload["complete"] = response.Complete && response.UsageKnown
-	payload["response"] = map[string]any{"id": response.ID, "model": response.Model, "text": response.Text, "refusal": response.Refusal, "finish_reason": response.FinishReason, "usage_known": response.UsageKnown}
+	payload["response"] = map[string]any{"id": response.ID, "provider_id": response.ID, "id_source": "provider_response", "model": response.Model, "text": response.Text, "refusal": response.Refusal, "finish_reason": response.FinishReason, "usage_known": response.UsageKnown}
 	if response.UsageKnown {
 		payload["response"].(map[string]any)["usage"] = map[string]any{"input_tokens": response.Usage.InputTokens, "output_tokens": response.Usage.OutputTokens, "total_tokens": response.Usage.TotalTokens}
 		estimated, estimatedOK := new(big.Int).SetString(string(prepared.chatPlan.InputTokens), 10)
@@ -71,6 +74,7 @@ func executePreparedSpeech(ctx context.Context, inv commands.Invocation, prepare
 	response, err := speech.NewClient().Speak(ctx, key, *prepared.speechPlan, prepared.input, output)
 	if err != nil {
 		if value, ok := err.(*speech.Error); ok {
+			attachBillingReference(payload, value.BillingRequestID)
 			payload["error"] = map[string]any{"kind": value.Kind, "code": value.Code, "http_status": value.HTTPStatus, "submission_uncertain": value.SubmissionUncertain}
 			if !value.SubmissionUncertain {
 				payload["submitted"] = false
@@ -79,6 +83,7 @@ func executePreparedSpeech(ctx context.Context, inv commands.Invocation, prepare
 		payload["reason"] = "Speech output could not be confirmed. Billing may have occurred; inspect Usage before a new request. No automatic retry was made."
 		return finishModality(inv, stdout, payload, 5)
 	}
+	attachBillingReference(payload, response.BillingRequestID)
 	payload["submitted"] = true
 	payload["input_uploaded"] = true
 	payload["complete"] = true

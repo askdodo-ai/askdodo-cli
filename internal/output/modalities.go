@@ -24,7 +24,7 @@ func renderModality(payload map[string]any) string {
 		lines = append(lines, "Status  "+label(payload["reason"]))
 	}
 	if response := object(payload["response"]); len(response) > 0 {
-		lines = append(lines, "", "Response  "+label(response["id"])+" · model "+label(response["model"])+" · finish "+label(response["finish_reason"]))
+		lines = append(lines, "", "Provider response ID  "+label(response["id"])+" · model "+label(response["model"])+" · finish "+label(response["finish_reason"]))
 		if response["text"] != "" && response["text"] != nil {
 			lines = append(lines, displayText(response["text"]))
 		}
@@ -50,6 +50,7 @@ func renderModality(payload map[string]any) string {
 	if err := object(payload["error"]); len(err) > 0 {
 		lines = append(lines, "API error  "+label(err["kind"])+" · "+label(err["code"]))
 	}
+	lines = append(lines, billingReferenceLines(payload)...)
 	if payload["note"] != nil {
 		lines = append(lines, label(payload["note"]))
 	}
@@ -87,6 +88,7 @@ func renderImageJob(payload map[string]any) string {
 	if err := object(payload["error"]); len(err) > 0 {
 		lines = append(lines, "API error  "+label(err["kind"])+" · "+label(err["code"]))
 	}
+	lines = append(lines, billingReferenceLines(payload)...)
 	if payload["note"] != nil {
 		lines = append(lines, label(payload["note"]))
 	}

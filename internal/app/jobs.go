@@ -43,6 +43,9 @@ func executeJob(ctx context.Context, inv commands.Invocation, stdout io.Writer) 
 	client := video.NewClient()
 	status, timedOut, err := waitForJob(ctx, client, credential.Secret(), identity, inv.Job.Wait)
 	payload := jobPayload(inv.Job.Operation, identity, record, status)
+	if status.Status == "PROCESSING" || status.Status == "COMPLETED" {
+		attachBillingReference(payload, identity.QueueID)
+	}
 	payload["queue_id_candidate"] = record.ID != "" && record.QueueID == ""
 	if status.Status == "PROCESSING" || status.Status == "COMPLETED" {
 		payload["queue_id_candidate"] = false
